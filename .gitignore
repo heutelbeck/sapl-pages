@@ -4,3 +4,6 @@ _site
 .jekyll-metadata
 
 .project
+.bundle/
+.vscode/
+*.iml
