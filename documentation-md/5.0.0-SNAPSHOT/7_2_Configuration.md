@@ -85,11 +85,12 @@ See [Security](../7_6_Security/) for details on each authentication mode and cre
 
 ### RSocket Properties
 
-All properties live under the prefix `sapl.pdp.rsocket`. The RSocket endpoint is enabled by default on port 7000.
+All properties live under the prefix `io.sapl.node.rsocket`. The RSocket endpoint is enabled by default on port 7000.
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
 | `enabled` | `boolean` | `true` | Enables the RSocket PDP endpoint, which speaks the SAPL binary format and protobuf. |
+| `address` | `String` | `127.0.0.1` | Network interface the RSocket endpoint binds to. The default accepts connections from the same host only. Ignored when `socket-path` is set. |
 | `port` | `int` | `7000` | TCP port for RSocket connections. Ignored when `socket-path` is set. |
 | `socket-path` | `String` | | Unix domain socket path. When set, the server binds to this socket instead of TCP. Requires platform support (Linux epoll or macOS kqueue). |
 | `max-inbound-payload-size` | `int` | `16777215` | Maximum size in bytes of an inbound RSocket payload. The RSocket protocol fixes the per-frame ceiling at 16 MB; the configured value must be at least that, since any single frame must fit. Per-IP and per-account caps belong at an upstream load balancer or firewall. |
@@ -102,21 +103,19 @@ Without further configuration, connection counts are bounded only by the OS file
 Example:
 
 ```yaml
-sapl:
-  pdp:
-    rsocket:
-      enabled: true
-      port: 7000
+io.sapl.node:
+  rsocket:
+    enabled: true
+    port: 7000
 ```
 
 Unix domain socket (alternative to TCP):
 
 ```yaml
-sapl:
-  pdp:
-    rsocket:
-      enabled: true
-      socket-path: /var/run/sapl.sock
+io.sapl.node:
+  rsocket:
+    enabled: true
+    socket-path: /var/run/sapl.sock
 ```
 
 TLS via a shared SSL bundle (same bundle as the HTTP server):
@@ -140,12 +139,11 @@ server:
     enabled: true
     bundle: sapl-bundle
 
-sapl:
-  pdp:
-    rsocket:
-      enabled: true
-      ssl:
-        bundle: sapl-bundle
+io.sapl.node:
+  rsocket:
+    enabled: true
+    ssl:
+      bundle: sapl-bundle
 ```
 
 CLI clients connect with `--rsocket --rsocket-tls` (and `--insecure` to skip certificate verification against self-signed dev certificates).
@@ -190,7 +188,7 @@ The node offers two APIs, both on by default. Each can be turned off on its own:
 | API | Paths | Turn off |
 |-----|-------|----------|
 | PDP API: the SAPL HTTP API, the OpenID Authorization API and RSocket | `/api/pdp/*`, `/access/v1/*`, the RSocket port | `--no-pdp-api` or `io.sapl.node.pdp-api.enabled=false` |
-| Attribute API: writes, reads, deletes, lists and counts the attribute values of the attribute repository of the PDP id of the client | `/api/attributes/*` | `--no-attribute-api` or `io.sapl.attribute-api.enabled=false` |
+| Attribute API: writes, reads, deletes, lists and counts the attribute values of the attribute repository of the PDP id of the client | `/api/attributes/*` | `--no-attribute-api` or `io.sapl.node.attribute-api.enabled=false` |
 
 A turned off API answers `404` and is left out of the API reference at `/scalar`. The switches are checked at runtime, so they also work in the native image. The configuration of the PDPs is loaded in any case, so a node with only the Attribute API is administered with the same bundles and extensions as one that decides:
 
@@ -200,7 +198,7 @@ sapl server --no-pdp-api
 
 A PDP id without a database in `ext-attributerepository.json` keeps its attribute values in the memory of the node. A node with the Attribute API but without the PDP API warns about this at start, since no client gets a decision from these values there.
 
-Every request of the Attribute API is a `POST` with a JSON object as body to `/api/attributes/read`, `write`, `delete`, `list` or `count`. A member the operation does not know is rejected with `400`. `write` and `delete` apply all their operations in one transaction. `list` and `count` take a filter on the name, the library, the entity, the arguments and their number. The README of `sapl-attribute-api` describes every member.
+Every request of the Attribute API is a `POST` with a JSON object as body to `/api/attributes/read`, `write`, `delete`, `list` or `count`. A member the operation does not know is rejected with `400`. `write` and `delete` apply all their operations in one transaction. `list` and `count` take a filter on the name, the library, the entity, the arguments and their number. `ATTRIBUTE-API.md` of `sapl-node` describes every member.
 
 The Attribute API answers a change with `204` once it took effect. A change waits at most 10 seconds for the database of the repository. If it could not take effect by then, the API answers `503` and the change never takes effect later, so sending it again is safe. Only a change that was on its way to the database when the connection broke may have taken effect before. A change the database can never store answers `413`. A change the database refuses for its data answers `422`. A repository that cannot read or does not accept the change answers `503` with a `Retry-After` header. The `sapl attributes` commands send the same requests:
 
@@ -218,9 +216,9 @@ Every option that takes JSON, `--entity`, `--arguments`, `--value` and `--filter
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
 | `io.sapl.node.pdp-api.enabled` | `boolean` | `true` | Turns the SAPL HTTP API, the OpenID Authorization API and RSocket on or off. |
-| `io.sapl.attribute-api.enabled` | `boolean` | `true` | Turns the Attribute API on or off. |
-| `io.sapl.attribute-api.max-arguments` | `int` | `50` | The most arguments of one attribute address. More are rejected with `400`. |
-| `io.sapl.attribute-api.max-limit` | `int` | `1000` | The most values of one page of `list`, and the size of a page without `limit`. |
+| `io.sapl.node.attribute-api.enabled` | `boolean` | `true` | Turns the Attribute API on or off. |
+| `io.sapl.node.attribute-api.max-arguments` | `int` | `50` | The most arguments of one attribute address. More are rejected with `400`. |
+| `io.sapl.node.attribute-api.max-limit` | `int` | `1000` | The most values of one page of `list`, and the size of a page without `limit`. |
 
 ### OpenID Authorization API Properties
 
@@ -233,7 +231,7 @@ One additional knob caps request body size:
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
 | `io.sapl.node.openid-authz-api.enabled` | `boolean` | `true` | Enables the OpenID Authorization API 1.0 binding. |
-| `io.sapl.node.http.max-request-body-bytes` | `long` | `65536` | Caps the request body size on the HTTP PDP endpoints, covering both `/api/pdp/*` and the OpenID Authorization API on `/access/v1/*`. Requests exceeding the limit are rejected with `413 Content Too Large`: a declared `Content-Length` over the limit is rejected before any body bytes are read, and a chunked body sent without a `Content-Length` is aborted with the same status once the limit is crossed while reading. Authorization subscriptions are small (typically below 1 KiB); raise only when policies routinely receive large `properties` maps. Mirrors the `sapl.pdp.rsocket.max-inbound-payload-size` guard on the RSocket transport. |
+| `io.sapl.node.http.max-request-body-bytes` | `long` | `65536` | Caps the request body size on the HTTP PDP endpoints, covering both `/api/pdp/*` and the OpenID Authorization API on `/access/v1/*`. Requests exceeding the limit are rejected with `413 Content Too Large`: a declared `Content-Length` over the limit is rejected before any body bytes are read, and a chunked body sent without a `Content-Length` is aborted with the same status once the limit is crossed while reading. Authorization subscriptions are small (typically below 1 KiB); raise only when policies routinely receive large `properties` maps. Mirrors the `io.sapl.node.rsocket.max-inbound-payload-size` guard on the RSocket transport. |
 
 ### CLI Argument Overrides
 

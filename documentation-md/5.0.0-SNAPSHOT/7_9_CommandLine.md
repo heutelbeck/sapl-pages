@@ -52,7 +52,7 @@ decisions as JSON responses or Server-Sent Event streams.
 
 A high-performance RSocket endpoint with binary payloads is
 enabled by default on port 7000 for lower-latency authorization.
-Disable it explicitly with --sapl.pdp.rsocket.enabled=false when
+Disable it explicitly with --io.sapl.node.rsocket.enabled=false when
 only the HTTP transport is needed.
 
 The server is configured via `application.yml`. Place it in a config/
@@ -61,8 +61,8 @@ with --spring.config.location=file:/path/to/application.yml.
 
 Any Spring Boot property can be overridden on the command line:
   --server.port=9090
-  --sapl.pdp.rsocket.enabled=false
-  --sapl.pdp.rsocket.port=7000
+  --io.sapl.node.rsocket.enabled=false
+  --io.sapl.node.rsocket.port=7000
 
 Shortcuts:
   `--no-auth`           accept unauthenticated requests
@@ -72,7 +72,7 @@ Shortcuts:
                       and RSocket
                       (alias for --io.sapl.node.pdp-api.enabled=false)
   `--no-attribute-api`  turn off the Attribute API at /api/attributes
-                      (alias for --io.sapl.attribute-api.enabled=false)
+                      (alias for --io.sapl.node.attribute-api.enabled=false)
 
 Both APIs are on by default. The configuration of the PDPs is loaded
 in any case, so a node with only the Attribute API is administered
