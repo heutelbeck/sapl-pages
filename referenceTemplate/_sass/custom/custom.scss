@@ -54,3 +54,61 @@ code.language-mermaid {
   stroke: none !important;
   background-color: rgba(0, 0, 0, 0) !important;
 }
+
+// Code blocks keep the look without a frame. The theme draws one in the
+// text color, which is a bright line around every block on the dark scheme.
+div.highlighter-rouge div.highlight,
+div.listingblock div.content,
+figure.highlight pre,
+figure.highlight :not(pre) > code {
+  border: 0;
+}
+
+// The side bar has no footer. nav_footer_custom.html holds a line break only
+// to keep the footer text of the theme away, and the box the theme puts
+// around it would take height from the navigation.
+.side-bar .site-footer {
+  display: none !important;
+}
+
+// The theme darkens the hovered and the active navigation link for contrast
+// on a light page. On the dark scheme that lowers the contrast, so the link
+// keeps its color there.
+@if $color-scheme == dark {
+  .nav-list .nav-list-item .nav-list-link:hover,
+  .nav-list .nav-list-item .nav-list-link.active {
+    color: $link-color;
+  }
+}
+
+// The theme draws callouts with a frame and no background. Here they keep a
+// tinted background without a frame. The theme colors their bar and title in
+// the dark hue of their color, which is hard to read on the dark scheme, so
+// both get the light hue there.
+@each $name, $tint, $accent in (highlight, $yellow-300, $yellow-000),
+  (important, $blue-300, $blue-000), (new, $green-300, $green-000),
+  (note, $green-300, $green-000), (warning, $red-300, $red-000)
+{
+  p.#{$name},
+  blockquote.#{$name},
+  p.#{$name}-title,
+  blockquote.#{$name}-title {
+    background: rgba($tint, 0.2);
+    border-width: 0 0 0 $border-radius;
+
+    @if $color-scheme == dark {
+      border-left-color: $accent;
+    }
+  }
+
+  @if $color-scheme == dark {
+    p.#{$name}::before,
+    blockquote.#{$name}::before,
+    p.#{$name} > .#{$name}-title,
+    blockquote.#{$name} > .#{$name}-title,
+    p.#{$name}-title > p:first-child,
+    blockquote.#{$name}-title > p:first-child {
+      color: $accent;
+    }
+  }
+}
