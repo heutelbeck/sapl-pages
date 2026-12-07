@@ -6,11 +6,6 @@ gem "jekyll-github-metadata", ">= 2.15"
 gem "jekyll-include-cache", group: :jekyll_plugins
 gem "jekyll-sitemap", "~> 1.4", group: :jekyll_plugins
 
-gem "html-proofer", "~> 5.0", :group => :development
-
-# This is the default theme for new Jekyll sites. You may change this to anything you like.
-gem "minima", "~> 2.5"
-
 # Windows and JRuby does not include zoneinfo files, so bundle the tzinfo-data gem
 # and associated library.
 platforms :mingw, :x64_mingw, :mswin, :jruby do
@@ -24,8 +19,6 @@ gem "wdm", "~> 0.2.0", :platforms => [:mingw, :x64_mingw, :mswin]
 # Lock `http_parser.rb` gem to `v0.6.x` on JRuby builds since newer versions of the gem
 # do not have a Java counterpart.
 gem "http_parser.rb", "~> 0.6.0", :platforms => [:jruby]
-
-gem "nokogiri", ">= 1.18.9"
 
 # Security fix: Update rexml to address CVE-2024-41123, CVE-2024-49761, CVE-2024-41946
 gem "rexml", ">= 3.4.4"
