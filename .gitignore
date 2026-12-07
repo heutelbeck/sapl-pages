@@ -7,3 +7,5 @@ _site
 .bundle/
 .vscode/
 *.iml
+# Written by the site workflow at build time.
+documentation.md
