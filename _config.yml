@@ -50,7 +50,10 @@ exclude:
   - referenceTemplate/
   - buildReference/
   - documentation-md/
-  - docs/
+  - generate-llms-full.py
+  - guides/comparison/data/convert.py
+  - guides/performance/data/convert.py
+  - guides/performance/data/4.0.0/README.md
 #   - .sass-cache/
 #   - .jekyll-cache/
 #   - gemfiles/
