@@ -1287,37 +1287,6 @@ permit
 
 ## wktToGeoJSON
 
-```wktToGeoJSON(TEXT wkt)```:
-Converts WKT to GeoJSON. The first ordinate is the longitude.
-
-**Inputs:**
-
-- `wkt`: A geometry in Well-Known Text (WKT).
-
-**Output:**
-
-- Returns the geometry.
-
-**Example:**
-
-```sapl
-policy "example"
-permit
-    var wktData = "POINT(10 20)";
-    geo.wktToGeoJSON(wktData) == { "type": "Point", "coordinates": [10, 20] };
-```
-
-**Notes:**
-
-- `POINT`, `LINESTRING`, `POLYGON`, `MULTIPOINT`, `MULTILINESTRING`, `MULTIPOLYGON` and `GEOMETRYCOLLECTION` are read. `LINEARRING` and a reference system prefix are errors.
-- A third and fourth ordinate need a tag such as in `POINT Z (1 2 3)`. They are ignored.
-- Longitude must be in -180 to 180 and latitude in -90 to 90. Rings must be closed and have at least four positions. Empty points are errors, and so are empty members of a multi geometry.
-
-
----
-
-## wktToGeoJSON
-
 ```wktToGeoJSON(TEXT wkt, BOOLEAN swapAxes)```:
 Converts WKT to GeoJSON, with the latitude first if `swapAxes` is `true`.
 
@@ -1348,32 +1317,33 @@ permit
 
 ---
 
-## gmlToGeoJSON
+## wktToGeoJSON
 
-```gmlToGeoJSON(TEXT gml)```:
-Converts the geometries of a GML 2 or 3 document to GeoJSON.
+```wktToGeoJSON(TEXT wkt)```:
+Converts WKT to GeoJSON. The first ordinate is the longitude.
 
 **Inputs:**
 
-- `gml`: A GML 2 or 3 document.
+- `wkt`: A geometry in Well-Known Text (WKT).
 
 **Output:**
 
-- Returns the geometry, or a `GeometryCollection` of several geometries.
+- Returns the geometry.
 
 **Example:**
 
 ```sapl
 policy "example"
 permit
-    var gmlData = "<gml:Point xmlns:gml='http://www.opengis.net/gml'><gml:coordinates>10,20</gml:coordinates></gml:Point>";
-    geo.gmlToGeoJSON(gmlData) == { "type": "Point", "coordinates": [10, 20] };
+    var wktData = "POINT(10 20)";
+    geo.wktToGeoJSON(wktData) == { "type": "Point", "coordinates": [10, 20] };
 ```
 
 **Notes:**
 
-- No entity is expanded and no schema is fetched. A document type is an error. A third ordinate is ignored.
-- Longitude must be in -180 to 180 and latitude in -90 to 90. Rings must be closed and have at least four positions.
+- `POINT`, `LINESTRING`, `POLYGON`, `MULTIPOINT`, `MULTILINESTRING`, `MULTIPOLYGON` and `GEOMETRYCOLLECTION` are read. `LINEARRING` and a reference system prefix are errors.
+- A third and fourth ordinate need a tag such as in `POINT Z (1 2 3)`. They are ignored.
+- Longitude must be in -180 to 180 and latitude in -90 to 90. Rings must be closed and have at least four positions. Empty points are errors, and so are empty members of a multi geometry.
 
 
 ---
@@ -1399,6 +1369,36 @@ policy "example"
 permit
     var gmlData = "<gml:Point xmlns:gml='http://www.opengis.net/gml' srsName='EPSG:4326'><gml:coordinates>20,10</gml:coordinates></gml:Point>";
     geo.gmlToGeoJSON(gmlData, true) == { "type": "Point", "coordinates": [10, 20] };
+```
+
+**Notes:**
+
+- No entity is expanded and no schema is fetched. A document type is an error. A third ordinate is ignored.
+- Longitude must be in -180 to 180 and latitude in -90 to 90. Rings must be closed and have at least four positions.
+
+
+---
+
+## gmlToGeoJSON
+
+```gmlToGeoJSON(TEXT gml)```:
+Converts the geometries of a GML 2 or 3 document to GeoJSON.
+
+**Inputs:**
+
+- `gml`: A GML 2 or 3 document.
+
+**Output:**
+
+- Returns the geometry, or a `GeometryCollection` of several geometries.
+
+**Example:**
+
+```sapl
+policy "example"
+permit
+    var gmlData = "<gml:Point xmlns:gml='http://www.opengis.net/gml'><gml:coordinates>10,20</gml:coordinates></gml:Point>";
+    geo.gmlToGeoJSON(gmlData) == { "type": "Point", "coordinates": [10, 20] };
 ```
 
 **Notes:**

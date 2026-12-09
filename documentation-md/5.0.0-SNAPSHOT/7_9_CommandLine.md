@@ -1522,7 +1522,7 @@ Reads the value at an address in the Attribute API of a running SAPL node.
 **Synopsis**
 
 ```
-sapl attributes read [-hV] [--output=<file>] [--url=<url>]
+sapl attributes read [-hV] [--insecure] [--output=<file>] [--url=<url>]
                             [--basic-auth=<basicAuth> | --token=<token>]
                             ([--entity=<entity>] --name=<name>
                             [--arguments=<arguments>])
@@ -1537,7 +1537,8 @@ sapl attributes read [-hV] [--output=<file>] [--url=<url>]
 | `--entity <entity>` | The entity as JSON, e.g. '"alice"' or '{"id":7}'. Omit it for an environment attribute. |  |
 | `--name <name>` | The fully qualified attribute name, a library and a name, e.g. user.role. |  |
 | `--arguments <arguments>` | The arguments as a JSON array, e.g. '[42, "eu"]'. Omit it for an attribute without arguments. |  |
-| `--url <url>` | The URL of the node. Defaults to `SAPL_URL`, else to http://localhost:8080. |  |
+| `--url <url>` | The URL of the node. Defaults to `SAPL_URL`, else to https://localhost:8443. |  |
+| `--insecure` | Accept a connection without TLS and skip TLS certificate verification. Development only |  |
 | `--output <file>` | Writes the answer to this file instead of the console. |  |
 | `-h, --help` | Show this help message and exit. |  |
 | `-V, --version` | Print version information and exit. |  |
@@ -1564,7 +1565,7 @@ Writes and deletes values in one transaction in the Attribute API of a running S
 **Synopsis**
 
 ```
-sapl attributes write [-hV] [-f=<file>] [--url=<url>]
+sapl attributes write [-hV] [--insecure] [-f=<file>] [--url=<url>]
                              [--basic-auth=<basicAuth> | --token=<token>]
                              [--value=<value> [--ttl=<ttl>]
                              ([--entity=<entity>] --name=<name>
@@ -1582,7 +1583,8 @@ sapl attributes write [-hV] [-f=<file>] [--url=<url>]
 | `--entity <entity>` | The entity as JSON, e.g. '"alice"' or '{"id":7}'. Omit it for an environment attribute. |  |
 | `--name <name>` | The fully qualified attribute name, a library and a name, e.g. user.role. |  |
 | `--arguments <arguments>` | The arguments as a JSON array, e.g. '[42, "eu"]'. Omit it for an attribute without arguments. |  |
-| `--url <url>` | The URL of the node. Defaults to `SAPL_URL`, else to http://localhost:8080. |  |
+| `--url <url>` | The URL of the node. Defaults to `SAPL_URL`, else to https://localhost:8443. |  |
+| `--insecure` | Accept a connection without TLS and skip TLS certificate verification. Development only |  |
 | `-f, --file <file>` | A JSON file with the operations, as the Attribute API takes them in /api/attributes/write. Use - for stdin. |  |
 | `-h, --help` | Show this help message and exit. |  |
 | `-V, --version` | Print version information and exit. |  |
@@ -1614,9 +1616,10 @@ Deletes the value at an address in the Attribute API of a running SAPL node. Del
 **Synopsis**
 
 ```
-sapl attributes delete [-hV] [--url=<url>] [--basic-auth=<basicAuth> |
-                              --token=<token>] ([--entity=<entity>]
-                              --name=<name> [--arguments=<arguments>])
+sapl attributes delete [-hV] [--insecure] [--url=<url>]
+                              [--basic-auth=<basicAuth> | --token=<token>]
+                              ([--entity=<entity>] --name=<name>
+                              [--arguments=<arguments>])
 ```
 
 **Options**
@@ -1628,7 +1631,8 @@ sapl attributes delete [-hV] [--url=<url>] [--basic-auth=<basicAuth> |
 | `--entity <entity>` | The entity as JSON, e.g. '"alice"' or '{"id":7}'. Omit it for an environment attribute. |  |
 | `--name <name>` | The fully qualified attribute name, a library and a name, e.g. user.role. |  |
 | `--arguments <arguments>` | The arguments as a JSON array, e.g. '[42, "eu"]'. Omit it for an attribute without arguments. |  |
-| `--url <url>` | The URL of the node. Defaults to `SAPL_URL`, else to http://localhost:8080. |  |
+| `--url <url>` | The URL of the node. Defaults to `SAPL_URL`, else to https://localhost:8443. |  |
+| `--insecure` | Accept a connection without TLS and skip TLS certificate verification. Development only |  |
 | `-h, --help` | Show this help message and exit. |  |
 | `-V, --version` | Print version information and exit. |  |
 
@@ -1653,8 +1657,9 @@ Lists the values a filter selects in the Attribute API of a running SAPL node.
 **Synopsis**
 
 ```
-sapl attributes list [-hV] [--filter=<filter>] [--limit=<limit>]
-                            [--offset=<offset>] [--output=<file>] [--url=<url>]
+sapl attributes list [-hV] [--insecure] [--filter=<filter>]
+                            [--limit=<limit>] [--offset=<offset>]
+                            [--output=<file>] [--url=<url>]
                             [--basic-auth=<basicAuth> | --token=<token>]
 ```
 
@@ -1664,7 +1669,8 @@ sapl attributes list [-hV] [--filter=<filter>] [--limit=<limit>]
 |--------|-------------|---------|
 | `--basic-auth <basicAuth>` | HTTP Basic credentials as user:password (env: SAPL_BASIC_AUTH) |  |
 | `--token <token>` | Bearer token for API key or JWT (env: SAPL_BEARER_TOKEN) |  |
-| `--url <url>` | The URL of the node. Defaults to `SAPL_URL`, else to http://localhost:8080. |  |
+| `--url <url>` | The URL of the node. Defaults to `SAPL_URL`, else to https://localhost:8443. |  |
+| `--insecure` | Accept a connection without TLS and skip TLS certificate verification. Development only |  |
 | `--filter <filter>` | The filter as a JSON object. Its members are name, library, entity, environment, arguments and argumentCount, see the examples. Omit it for all values. |  |
 | `--limit <limit>` | How many values to list at most, from 1 to the limit of the node. Without it, as many as the node allows. |  |
 | `--offset <offset>` | How many values to skip. Without it, none. |  |
@@ -1697,9 +1703,9 @@ Counts the values a filter selects in the Attribute API of a running SAPL node.
 **Synopsis**
 
 ```
-sapl attributes count [-hV] [--filter=<filter>] [--output=<file>]
-                             [--url=<url>] [--basic-auth=<basicAuth> |
-                             --token=<token>]
+sapl attributes count [-hV] [--insecure] [--filter=<filter>]
+                             [--output=<file>] [--url=<url>]
+                             [--basic-auth=<basicAuth> | --token=<token>]
 ```
 
 **Options**
@@ -1708,7 +1714,8 @@ sapl attributes count [-hV] [--filter=<filter>] [--output=<file>]
 |--------|-------------|---------|
 | `--basic-auth <basicAuth>` | HTTP Basic credentials as user:password (env: SAPL_BASIC_AUTH) |  |
 | `--token <token>` | Bearer token for API key or JWT (env: SAPL_BEARER_TOKEN) |  |
-| `--url <url>` | The URL of the node. Defaults to `SAPL_URL`, else to http://localhost:8080. |  |
+| `--url <url>` | The URL of the node. Defaults to `SAPL_URL`, else to https://localhost:8443. |  |
+| `--insecure` | Accept a connection without TLS and skip TLS certificate verification. Development only |  |
 | `--filter <filter>` | The filter as a JSON object. Its members are name, library, entity, environment, arguments and argumentCount, see the examples. Omit it for all values. |  |
 | `--output <file>` | Writes the answer to this file instead of the console. |  |
 | `-h, --help` | Show this help message and exit. |  |
