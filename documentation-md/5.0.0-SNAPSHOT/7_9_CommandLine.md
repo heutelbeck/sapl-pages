@@ -783,13 +783,14 @@ By default, policies are loaded from ~/.sapl/. Use
 ```
 sapl check [-hV] [--json-report] [--text-report] [--trace]
                   [--secrets-key=<secretsKey>] [--remote [--url=<url>]
-                  [--host=<rsocketHost>] [--port=<rsocketPort>] [--rsocket-tls]
-                  [--seal-to=<sealTo>] [--insecure] [--json | --rsocket |
-                  --protobuf | --binary] [--basic-auth=<basicAuth> |
-                  --token=<token>]] [--dir=<dir> | --bundle=<bundle>]
-                  [--public-key=<publicKey> | --no-verify] [-f=<file> |
-                  [-s=<subject> -a=<action> -r=<resource> [-e=<environment>]
-                  [--secrets=<secrets>]]]
+                  [--host=<rsocketHost>] [--port=<rsocketPort>] [--[no-]
+                  rsocket-tls] [--seal-to=<sealTo>]
+                  [--allow-unsealed-subscription-secrets] [--insecure] [--json
+                  | --rsocket | --protobuf | --binary]
+                  [--basic-auth=<basicAuth> | --token=<token>]] [--dir=<dir> |
+                  --bundle=<bundle>] [--public-key=<publicKey> | --no-verify]
+                  [-f=<file> | [-s=<subject> -a=<action> -r=<resource>
+                  [-e=<environment>] [--secrets=<secrets>]]]
 ```
 
 **Options**
@@ -800,12 +801,13 @@ sapl check [-hV] [--json-report] [--text-report] [--trace]
 | Option | Description | Default |
 |--------|-------------|---------|
 | `--remote` | Connect to a remote PDP server instead of evaluating locally |  |
-| `--url <url>` | Remote PDP URL for HTTP (default: http://localhost:8080, env: SAPL_URL). Not with `--rsocket`, `--protobuf` or `--binary` |  |
+| `--url <url>` | Remote PDP URL for HTTP (default: https://localhost:8443, env: SAPL_URL). Not with `--rsocket`, `--protobuf` or `--binary` |  |
 | `--host <rsocketHost>` | RSocket host (default: localhost). Requires `--rsocket`, `--protobuf` or `--binary` |  |
 | `--port <rsocketPort>` | RSocket port (default: 7000). Requires `--rsocket`, `--protobuf` or `--binary` |  |
-| `--rsocket-tls` | Enable TLS for the RSocket transport. Requires `--rsocket`, `--protobuf` or `--binary` |  |
+| `--rsocket-tls` | Use TLS for the RSocket transport (default: on). `--no-rsocket-tls` turns it off and needs --insecure. Requires `--rsocket`, `--protobuf` or `--binary` |  |
 | `--seal-to <sealTo>` | X25519 public key of the remote PDP (JWK file). Seals the secrets of the subscription before they are sent |  |
-| `--insecure` | Accept insecure transport (skip TLS certificate verification and allow credentials over plaintext). Development only |  |
+| `--allow-unsealed-subscription-secrets` | Send the secrets of the subscription as given when `--seal-to` is not set. Without both a subscription with secrets is not sent |  |
+| `--insecure` | Accept a connection without TLS and skip TLS certificate verification. Development only |  |
 | `--json` | Use HTTP with JSON payloads (the default) |  |
 | `--rsocket` | Use RSocket instead of HTTP, with SAPL binary payloads and a fallback to protobuf for a server that does not speak the binary format |  |
 | `--protobuf` | Use RSocket with protobuf payloads only |  |
@@ -896,13 +898,14 @@ By default, policies are loaded from ~/.sapl/. Use
 ```
 sapl decide [-hV] [--json-report] [--pretty] [--text-report] [--trace]
                    [--secrets-key=<secretsKey>] [--remote [--url=<url>]
-                   [--host=<rsocketHost>] [--port=<rsocketPort>]
-                   [--rsocket-tls] [--seal-to=<sealTo>] [--insecure] [--json |
-                   --rsocket | --protobuf | --binary] [--basic-auth=<basicAuth>
-                   | --token=<token>]] [--dir=<dir> | --bundle=<bundle>]
-                   [--public-key=<publicKey> | --no-verify] [-f=<file> |
-                   [-s=<subject> -a=<action> -r=<resource> [-e=<environment>]
-                   [--secrets=<secrets>]]]
+                   [--host=<rsocketHost>] [--port=<rsocketPort>] [--[no-]
+                   rsocket-tls] [--seal-to=<sealTo>]
+                   [--allow-unsealed-subscription-secrets] [--insecure] [--json
+                   | --rsocket | --protobuf | --binary]
+                   [--basic-auth=<basicAuth> | --token=<token>]] [--dir=<dir> |
+                   --bundle=<bundle>] [--public-key=<publicKey> | --no-verify]
+                   [-f=<file> | [-s=<subject> -a=<action> -r=<resource>
+                   [-e=<environment>] [--secrets=<secrets>]]]
 ```
 
 **Options**
@@ -913,12 +916,13 @@ sapl decide [-hV] [--json-report] [--pretty] [--text-report] [--trace]
 | Option | Description | Default |
 |--------|-------------|---------|
 | `--remote` | Connect to a remote PDP server instead of evaluating locally |  |
-| `--url <url>` | Remote PDP URL for HTTP (default: http://localhost:8080, env: SAPL_URL). Not with `--rsocket`, `--protobuf` or `--binary` |  |
+| `--url <url>` | Remote PDP URL for HTTP (default: https://localhost:8443, env: SAPL_URL). Not with `--rsocket`, `--protobuf` or `--binary` |  |
 | `--host <rsocketHost>` | RSocket host (default: localhost). Requires `--rsocket`, `--protobuf` or `--binary` |  |
 | `--port <rsocketPort>` | RSocket port (default: 7000). Requires `--rsocket`, `--protobuf` or `--binary` |  |
-| `--rsocket-tls` | Enable TLS for the RSocket transport. Requires `--rsocket`, `--protobuf` or `--binary` |  |
+| `--rsocket-tls` | Use TLS for the RSocket transport (default: on). `--no-rsocket-tls` turns it off and needs --insecure. Requires `--rsocket`, `--protobuf` or `--binary` |  |
 | `--seal-to <sealTo>` | X25519 public key of the remote PDP (JWK file). Seals the secrets of the subscription before they are sent |  |
-| `--insecure` | Accept insecure transport (skip TLS certificate verification and allow credentials over plaintext). Development only |  |
+| `--allow-unsealed-subscription-secrets` | Send the secrets of the subscription as given when `--seal-to` is not set. Without both a subscription with secrets is not sent |  |
+| `--insecure` | Accept a connection without TLS and skip TLS certificate verification. Development only |  |
 | `--json` | Use HTTP with JSON payloads (the default) |  |
 | `--rsocket` | Use RSocket instead of HTTP, with SAPL binary payloads and a fallback to protobuf for a server that does not speak the binary format |  |
 | `--protobuf` | Use RSocket with protobuf payloads only |  |
@@ -973,7 +977,7 @@ sapl decide [-hV] [--json-report] [--pretty] [--text-report] [--trace]
 sapl decide --dir ./policies -s '"alice"' -a '"read"' -r '"doc"'
 
 # Stream from a remote PDP server
-sapl decide --remote --token $SAPL_BEARER_TOKEN -s '"alice"' -a '"read"' -r '"doc"'
+sapl decide --remote --url https://pdp.example.com --token $SAPL_BEARER_TOKEN -s '"alice"' -a '"read"' -r '"doc"'
 
 # Read subscription from a JSON file
 sapl decide -f request.json --bundle policies.saplbundle
@@ -1002,10 +1006,12 @@ By default, policies are loaded from ~/.sapl/. Use
 sapl decide-once [-hV] [--json-report] [--pretty] [--text-report]
                         [--trace] [--secrets-key=<secretsKey>] [--remote
                         [--url=<url>] [--host=<rsocketHost>]
-                        [--port=<rsocketPort>] [--rsocket-tls]
-                        [--seal-to=<sealTo>] [--insecure] [--json | --rsocket |
-                        --protobuf | --binary] [--basic-auth=<basicAuth> |
-                        --token=<token>]] [--dir=<dir> | --bundle=<bundle>]
+                        [--port=<rsocketPort>] [--[no-]rsocket-tls]
+                        [--seal-to=<sealTo>]
+                        [--allow-unsealed-subscription-secrets] [--insecure]
+                        [--json | --rsocket | --protobuf | --binary]
+                        [--basic-auth=<basicAuth> | --token=<token>]]
+                        [--dir=<dir> | --bundle=<bundle>]
                         [--public-key=<publicKey> | --no-verify] [-f=<file> |
                         [-s=<subject> -a=<action> -r=<resource>
                         [-e=<environment>] [--secrets=<secrets>]]]
@@ -1019,12 +1025,13 @@ sapl decide-once [-hV] [--json-report] [--pretty] [--text-report]
 | Option | Description | Default |
 |--------|-------------|---------|
 | `--remote` | Connect to a remote PDP server instead of evaluating locally |  |
-| `--url <url>` | Remote PDP URL for HTTP (default: http://localhost:8080, env: SAPL_URL). Not with `--rsocket`, `--protobuf` or `--binary` |  |
+| `--url <url>` | Remote PDP URL for HTTP (default: https://localhost:8443, env: SAPL_URL). Not with `--rsocket`, `--protobuf` or `--binary` |  |
 | `--host <rsocketHost>` | RSocket host (default: localhost). Requires `--rsocket`, `--protobuf` or `--binary` |  |
 | `--port <rsocketPort>` | RSocket port (default: 7000). Requires `--rsocket`, `--protobuf` or `--binary` |  |
-| `--rsocket-tls` | Enable TLS for the RSocket transport. Requires `--rsocket`, `--protobuf` or `--binary` |  |
+| `--rsocket-tls` | Use TLS for the RSocket transport (default: on). `--no-rsocket-tls` turns it off and needs --insecure. Requires `--rsocket`, `--protobuf` or `--binary` |  |
 | `--seal-to <sealTo>` | X25519 public key of the remote PDP (JWK file). Seals the secrets of the subscription before they are sent |  |
-| `--insecure` | Accept insecure transport (skip TLS certificate verification and allow credentials over plaintext). Development only |  |
+| `--allow-unsealed-subscription-secrets` | Send the secrets of the subscription as given when `--seal-to` is not set. Without both a subscription with secrets is not sent |  |
+| `--insecure` | Accept a connection without TLS and skip TLS certificate verification. Development only |  |
 | `--json` | Use HTTP with JSON payloads (the default) |  |
 | `--rsocket` | Use RSocket instead of HTTP, with SAPL binary payloads and a fallback to protobuf for a server that does not speak the binary format |  |
 | `--protobuf` | Use RSocket with protobuf payloads only |  |
@@ -1085,7 +1092,7 @@ sapl decide-once -f request.json --bundle policies.saplbundle
 echo '{"subject":"alice","action":"read","resource":"doc"}' | sapl decide-once -f -
 
 # Query a remote PDP server with a complex subject
-sapl decide-once --remote --token $SAPL_BEARER_TOKEN -s '{"role":"admin"}' -a '"write"' -r '"config"'
+sapl decide-once --remote --url https://pdp.example.com --token $SAPL_BEARER_TOKEN -s '{"role":"admin"}' -a '"write"' -r '"config"'
 ```
 
 See Also: [sapl check](#sapl-check), [sapl decide](#sapl-decide)

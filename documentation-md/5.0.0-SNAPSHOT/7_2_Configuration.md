@@ -146,7 +146,7 @@ io.sapl.node:
       bundle: sapl-bundle
 ```
 
-CLI clients connect with `--rsocket --rsocket-tls` (and `--insecure` to skip certificate verification against self-signed dev certificates).
+CLI clients connect with `--rsocket`, which uses TLS by default (and `--insecure` to skip certificate verification against self-signed dev certificates).
 
 The RSocket endpoint shares the same authentication configuration as the HTTP endpoints (`io.sapl.node.users`, `allow-basic-auth`, `allow-api-key-auth`, `allow-oauth2-auth`). Authentication occurs once at connection setup. See [RSocket API](../6_1_HTTPApi/#rsocket-api) for the wire protocol specification.
 
@@ -190,17 +190,30 @@ The node offers two APIs, both on by default. Each can be turned off on its own:
 | PDP API: the SAPL HTTP API, the OpenID Authorization API and RSocket | `/api/pdp/*`, `/access/v1/*`, the RSocket port | `--no-pdp-api` or `io.sapl.node.pdp-api.enabled=false` |
 | Attribute API: writes, reads, deletes, lists and counts the attribute values of the attribute repository of the PDP id of the client | `/api/attributes/*` | `--no-attribute-api` or `io.sapl.node.attribute-api.enabled=false` |
 
-A turned off API answers `404` and is left out of the API reference at `/scalar`. The switches are checked at runtime, so they also work in the native image. The configuration of the PDPs is loaded in any case, so a node with only the Attribute API is administered with the same bundles and extensions as one that decides:
+A turned off API answers `404` and is left out of the API reference at `/scalar`. Outside the OpenID Authorization API this `404` is a problem detail without a type, like that of any other path the node does not offer. The switches are checked at runtime, so they also work in the native image. The configuration of the PDPs is loaded in any case, so a node with only the Attribute API is administered with the same bundles and extensions as one that decides:
 
 ```shell
 sapl server --no-pdp-api
 ```
 
-A PDP id without a database in `ext-attributerepository.json` keeps its attribute values in the memory of the node. A node with the Attribute API but without the PDP API warns about this at start, since no client gets a decision from these values there.
+A PDP id without a database in `ext-attributerepository.json` keeps its attribute values in the memory of the node: without the file, and with the file and the type `memory`. Both keep the values in the same place, so a PDP id that changes between them keeps its values. A PDP id that changes to a database reads the values of the database, and its values in memory are back when it changes to memory again. A node with the Attribute API but without the PDP API warns about this at start, since no client gets a decision from these values there.
+
+Every subscription that reads an attribute value gets all of it, so the attribute repository of a PDP id takes a value of at most 1 MiB by default. The size counts the bytes of the value in UTF-8 as the database stores it: its JSON with one character in front, for example 6 bytes for the text `"abc"`. The address does not count. The setting `maxValueBytes` in `ext-attributerepository.json` sets another limit, a whole number from `1` to what the database holds: 268435456 for Redis, 134217728 for PostgreSQL and 16773120 for MongoDB. For a PDP id in memory it is set by a file with only the type and the limit, a whole number from `1` to 2147483647:
+
+```json
+{
+  "type": "memory",
+  "maxValueBytes": 65536
+}
+```
+
+The type `memory` needs no secrets file and ignores the settings it does not know, as the databases do. The limit counts for this PDP id only. Another PDP id in memory keeps its own. A configuration with an invalid `maxValueBytes` is rejected, and the PDP id keeps its last configuration. A PDP id without the file keeps the default. A write of a larger value answers `413`, and nothing takes effect.
 
 Every request of the Attribute API is a `POST` with a JSON object as body to `/api/attributes/read`, `write`, `delete`, `list` or `count`. A member the operation does not know is rejected with `400`. `write` and `delete` apply all their operations in one transaction. `list` and `count` take a filter on the name, the library, the entity, the arguments and their number. `ATTRIBUTE-API.md` of `sapl-node` describes every member.
 
-The Attribute API answers a change with `204` once it took effect. A change waits at most 10 seconds for the database of the repository. If it could not take effect by then, the API answers `503` and the change never takes effect later, so sending it again is safe. Only a change that was on its way to the database when the connection broke may have taken effect before. A change the database can never store answers `413`. A change the database refuses for its data answers `422`. A repository that cannot read or does not accept the change answers `503` with a `Retry-After` header. The `sapl attributes` commands send the same requests:
+The Attribute API answers a change with `204` once it took effect. A change waits at most 10 seconds for the database of the repository. If it could not take effect by then, the API answers `503` and the change never takes effect later, so sending it again is safe. Only a change that was on its way to the database when the connection broke may have taken effect before. A change the database can never store answers `413`, as does a body over `io.sapl.node.attribute-api.max-request-body-bytes`, which is refused before anything reaches the repository. A change the database refuses for its data answers `422`. A repository that cannot read or does not accept the change answers `503` with a `Retry-After` header.
+
+Every error of the Attribute API is a problem detail of [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) as `application/problem+json`, with the `title` of the status, the `status` and a `detail` that says why. Only the `404` of an address without a value has a `type`, `https://sapl.io/problems/no-attribute-value`. The `404` of a node whose Attribute API is turned off has no type, so a client tells the two apart by the type and not by the status. The `sapl attributes` commands send the same requests:
 
 ```shell
 sapl attributes write --url http://localhost:8080 --token sapl_a1b2c3_secret --entity '"alice"' --name user.role --value '"admin"' --ttl 60
@@ -219,6 +232,7 @@ Every option that takes JSON, `--entity`, `--arguments`, `--value` and `--filter
 | `io.sapl.node.attribute-api.enabled` | `boolean` | `true` | Turns the Attribute API on or off. |
 | `io.sapl.node.attribute-api.max-arguments` | `int` | `50` | The most arguments of one attribute address. More are rejected with `400`. |
 | `io.sapl.node.attribute-api.max-limit` | `int` | `1000` | The most values of one page of `list`, and the size of a page without `limit`. |
+| `io.sapl.node.attribute-api.max-request-body-bytes` | `long` | `1048576` | The largest request body of the Attribute API in bytes. A larger body is refused with `413` before anything reaches the repository: a declared `Content-Length` over the limit before the body is read, a chunked body once the limit is crossed. The default of 1 MiB fits ordinary attribute values and batches of them. An operator who writes larger values raises it. |
 
 ### OpenID Authorization API Properties
 
