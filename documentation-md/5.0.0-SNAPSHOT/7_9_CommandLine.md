@@ -1522,7 +1522,9 @@ Reads the value at an address in the Attribute API of a running SAPL node.
 **Synopsis**
 
 ```
-sapl attributes read [-hV] [--insecure] [--output=<file>] [--url=<url>]
+sapl attributes read [-hV] [--insecure]
+                            --attribute-repository=<attributeRepository>
+                            [--output=<file>] [--url=<url>]
                             [--basic-auth=<basicAuth> | --token=<token>]
                             ([--entity=<entity>] --name=<name>
                             [--arguments=<arguments>])
@@ -1538,6 +1540,7 @@ sapl attributes read [-hV] [--insecure] [--output=<file>] [--url=<url>]
 | `--name <name>` | The fully qualified attribute name, a library and a name, e.g. user.role. |  |
 | `--arguments <arguments>` | The arguments as a JSON array, e.g. '[42, "eu"]'. Omit it for an attribute without arguments. |  |
 | `--url <url>` | The URL of the node. Defaults to `SAPL_URL`, else to https://localhost:8443. |  |
+| `--attribute-repository <attributeRepository>` | The name of the attribute repository instance of the node, such as volatile. |  |
 | `--insecure` | Accept a connection without TLS and skip TLS certificate verification. Development only |  |
 | `--output <file>` | Writes the answer to this file instead of the console. |  |
 | `-h, --help` | Show this help message and exit. |  |
@@ -1554,8 +1557,8 @@ sapl attributes read [-hV] [--insecure] [--output=<file>] [--url=<url>]
 **Examples**
 
 ```shell
-sapl attributes read --entity '"alice"' --name user.role
-sapl attributes read --name site.mode --arguments '[42, "eu"]'
+sapl attributes read --attribute-repository volatile --entity '"alice"' --name user.role
+sapl attributes read --attribute-repository volatile --name site.mode --arguments '[42, "eu"]'
 ```
 
 ### sapl attributes write
@@ -1565,7 +1568,9 @@ Writes and deletes values in one transaction in the Attribute API of a running S
 **Synopsis**
 
 ```
-sapl attributes write [-hV] [--insecure] [-f=<file>] [--url=<url>]
+sapl attributes write [-hV] [--insecure]
+                             --attribute-repository=<attributeRepository>
+                             [-f=<file>] [--url=<url>]
                              [--basic-auth=<basicAuth> | --token=<token>]
                              [--value=<value> [--ttl=<ttl>]
                              ([--entity=<entity>] --name=<name>
@@ -1584,6 +1589,7 @@ sapl attributes write [-hV] [--insecure] [-f=<file>] [--url=<url>]
 | `--name <name>` | The fully qualified attribute name, a library and a name, e.g. user.role. |  |
 | `--arguments <arguments>` | The arguments as a JSON array, e.g. '[42, "eu"]'. Omit it for an attribute without arguments. |  |
 | `--url <url>` | The URL of the node. Defaults to `SAPL_URL`, else to https://localhost:8443. |  |
+| `--attribute-repository <attributeRepository>` | The name of the attribute repository instance of the node, such as volatile. |  |
 | `--insecure` | Accept a connection without TLS and skip TLS certificate verification. Development only |  |
 | `-f, --file <file>` | A JSON file with the operations, as the Attribute API takes them in /api/attributes/write. Use - for stdin. |  |
 | `-h, --help` | Show this help message and exit. |  |
@@ -1600,9 +1606,9 @@ sapl attributes write [-hV] [--insecure] [-f=<file>] [--url=<url>]
 **Examples**
 
 ```shell
-sapl attributes write --entity '"alice"' --name user.role --value '"admin"'
-sapl attributes write --name site.mode --value '"maintenance"' --ttl 600
-sapl attributes write -f operations.json
+sapl attributes write --attribute-repository volatile --entity '"alice"' --name user.role --value '"admin"'
+sapl attributes write --attribute-repository volatile --name site.mode --value '"maintenance"' --ttl 600
+sapl attributes write --attribute-repository volatile -f operations.json
 
 operations.json:
 {"operations": [{"entity": "alice", "name": "user.role", "value": "admin"},
@@ -1616,10 +1622,11 @@ Deletes the value at an address in the Attribute API of a running SAPL node. Del
 **Synopsis**
 
 ```
-sapl attributes delete [-hV] [--insecure] [--url=<url>]
-                              [--basic-auth=<basicAuth> | --token=<token>]
-                              ([--entity=<entity>] --name=<name>
-                              [--arguments=<arguments>])
+sapl attributes delete [-hV] [--insecure]
+                              --attribute-repository=<attributeRepository>
+                              [--url=<url>] [--basic-auth=<basicAuth> |
+                              --token=<token>] ([--entity=<entity>]
+                              --name=<name> [--arguments=<arguments>])
 ```
 
 **Options**
@@ -1632,6 +1639,7 @@ sapl attributes delete [-hV] [--insecure] [--url=<url>]
 | `--name <name>` | The fully qualified attribute name, a library and a name, e.g. user.role. |  |
 | `--arguments <arguments>` | The arguments as a JSON array, e.g. '[42, "eu"]'. Omit it for an attribute without arguments. |  |
 | `--url <url>` | The URL of the node. Defaults to `SAPL_URL`, else to https://localhost:8443. |  |
+| `--attribute-repository <attributeRepository>` | The name of the attribute repository instance of the node, such as volatile. |  |
 | `--insecure` | Accept a connection without TLS and skip TLS certificate verification. Development only |  |
 | `-h, --help` | Show this help message and exit. |  |
 | `-V, --version` | Print version information and exit. |  |
@@ -1647,7 +1655,7 @@ sapl attributes delete [-hV] [--insecure] [--url=<url>]
 **Examples**
 
 ```shell
-sapl attributes delete --entity '"alice"' --name user.role
+sapl attributes delete --attribute-repository volatile --entity '"alice"' --name user.role
 ```
 
 ### sapl attributes list
@@ -1657,9 +1665,10 @@ Lists the values a filter selects in the Attribute API of a running SAPL node.
 **Synopsis**
 
 ```
-sapl attributes list [-hV] [--insecure] [--filter=<filter>]
-                            [--limit=<limit>] [--offset=<offset>]
-                            [--output=<file>] [--url=<url>]
+sapl attributes list [-hV] [--insecure]
+                            --attribute-repository=<attributeRepository>
+                            [--filter=<filter>] [--limit=<limit>]
+                            [--offset=<offset>] [--output=<file>] [--url=<url>]
                             [--basic-auth=<basicAuth> | --token=<token>]
 ```
 
@@ -1670,6 +1679,7 @@ sapl attributes list [-hV] [--insecure] [--filter=<filter>]
 | `--basic-auth <basicAuth>` | HTTP Basic credentials as user:password (env: SAPL_BASIC_AUTH) |  |
 | `--token <token>` | Bearer token for API key or JWT (env: SAPL_BEARER_TOKEN) |  |
 | `--url <url>` | The URL of the node. Defaults to `SAPL_URL`, else to https://localhost:8443. |  |
+| `--attribute-repository <attributeRepository>` | The name of the attribute repository instance of the node, such as volatile. |  |
 | `--insecure` | Accept a connection without TLS and skip TLS certificate verification. Development only |  |
 | `--filter <filter>` | The filter as a JSON object. Its members are name, library, entity, environment, arguments and argumentCount, see the examples. Omit it for all values. |  |
 | `--limit <limit>` | How many values to list at most, from 1 to the limit of the node. Without it, as many as the node allows. |  |
@@ -1689,11 +1699,11 @@ sapl attributes list [-hV] [--insecure] [--filter=<filter>]
 **Examples**
 
 ```shell
-sapl attributes list --limit 10 --offset 20
-sapl attributes list --filter '{"library":"user"}'
-sapl attributes list --filter '{"name":"user.role","entity":"alice"}'
-sapl attributes list --filter '{"environment":true}'
-sapl attributes list --filter '{"arguments":{"0":42},"argumentCount":2}'
+sapl attributes list --attribute-repository volatile --limit 10 --offset 20
+sapl attributes list --attribute-repository volatile --filter '{"library":"user"}'
+sapl attributes list --attribute-repository volatile --filter '{"name":"user.role","entity":"alice"}'
+sapl attributes list --attribute-repository volatile --filter '{"environment":true}'
+sapl attributes list --attribute-repository volatile --filter '{"arguments":{"0":42},"argumentCount":2}'
 ```
 
 ### sapl attributes count
@@ -1703,9 +1713,11 @@ Counts the values a filter selects in the Attribute API of a running SAPL node.
 **Synopsis**
 
 ```
-sapl attributes count [-hV] [--insecure] [--filter=<filter>]
-                             [--output=<file>] [--url=<url>]
-                             [--basic-auth=<basicAuth> | --token=<token>]
+sapl attributes count [-hV] [--insecure]
+                             --attribute-repository=<attributeRepository>
+                             [--filter=<filter>] [--output=<file>]
+                             [--url=<url>] [--basic-auth=<basicAuth> |
+                             --token=<token>]
 ```
 
 **Options**
@@ -1715,6 +1727,7 @@ sapl attributes count [-hV] [--insecure] [--filter=<filter>]
 | `--basic-auth <basicAuth>` | HTTP Basic credentials as user:password (env: SAPL_BASIC_AUTH) |  |
 | `--token <token>` | Bearer token for API key or JWT (env: SAPL_BEARER_TOKEN) |  |
 | `--url <url>` | The URL of the node. Defaults to `SAPL_URL`, else to https://localhost:8443. |  |
+| `--attribute-repository <attributeRepository>` | The name of the attribute repository instance of the node, such as volatile. |  |
 | `--insecure` | Accept a connection without TLS and skip TLS certificate verification. Development only |  |
 | `--filter <filter>` | The filter as a JSON object. Its members are name, library, entity, environment, arguments and argumentCount, see the examples. Omit it for all values. |  |
 | `--output <file>` | Writes the answer to this file instead of the console. |  |
@@ -1732,7 +1745,7 @@ sapl attributes count [-hV] [--insecure] [--filter=<filter>]
 **Examples**
 
 ```shell
-sapl attributes count
-sapl attributes count --filter '{"library":"user"}'
+sapl attributes count --attribute-repository volatile
+sapl attributes count --attribute-repository volatile --filter '{"library":"user"}'
 ```
 
