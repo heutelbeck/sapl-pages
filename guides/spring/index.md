@@ -52,6 +52,29 @@ SAPL provides a bill of materials module that keeps SAPL module versions compati
     </dependencyManagement>
 ```
 
+The project from the Initializr inherits from `spring-boot-starter-parent`, so importing the SAPL BOM is all it needs. If your project imports `spring-boot-dependencies` as a BOM instead, declare the SAPL BOM before it. Maven takes the version of a dependency from the first BOM that manages it, and the versions the SAPL BOM manages have to take effect:
+
+```xml
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>io.sapl</groupId>
+                <artifactId>sapl-bom</artifactId>
+                <version>4.1.2</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-dependencies</artifactId>
+                <version>4.1.0</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+```
+
 An application using SAPL needs a Policy Decision Point (PDP) and one or more Policy Enforcement Points (PEPs). The PDP makes authorization decisions. You can embed it in your application, or run it as a dedicated server and delegate decisions to that remote service. This tutorial uses an embedded PDP that makes decisions locally from policies stored in the application resources. SAPL also integrates with Spring Security, so you can declare PEPs on Spring beans with annotations. Add the following starter dependency to your project:
 
 ```xml
