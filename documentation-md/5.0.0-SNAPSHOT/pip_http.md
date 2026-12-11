@@ -6,7 +6,7 @@ nav_order: 201
 ---
 # http
 
-This Policy Information Point to get and monitor HTTP based information.
+This Policy Information Point gets and monitors HTTP based information.
 
 This Policy Information Point provides means to source attribute data by consuming
 HTTP-based APIs and WebSockets.
@@ -33,16 +33,20 @@ All attributes take a `requestSettings` object parameter with the following fiel
 |---|---|---|---|
 | `baseUrl` | text | (required) | The base URL for the HTTP request. |
 | `path` | text | `""` | Path appended to the base URL. |
-| `urlParameters` | object | `{}` | Key-value pairs for HTTP query parameters. |
-| `headers` | object | `{}` | Key-value pairs for HTTP request headers. |
-| `body` | any | (none) | The request body. |
+| `urlParameters` | object | `{}` | Key-value pairs for HTTP query parameters. The values are texts, numbers and booleans. |
+| `headers` | object | `{}` | Key-value pairs for HTTP request headers. Headers that frame or route the request, such as `Host`, `Content-Length` and `Transfer-Encoding`, are refused. |
+| `body` | any | (none) | The request body. For a WebSocket it is a text, a number or a boolean and is sent as the first message. |
 | `accept` | text | `"application/json"` | Accepted response media type. |
 | `contentType` | text | `"application/json"` | Media type of the request body. |
 | `maxResponseBytes` | number | `1048576` | Maximum response body, SSE event, or WebSocket message size in bytes. An oversized payload fails closed to an error value. |
-| `secretsKey` | text | (none) | Selects a named credential set from secrets (see below). |
+| `secretsKey` | text | (none) | Selects a named credential set from the secrets of the PDP (see below). |
+| `subscriptionSecretsKey` | text | (none) | Selects a named credential set from the secrets of the subscription (see below). |
 
-The `secretsKey` field is request metadata and is stripped before the HTTP request is
-sent.
+The `secretsKey` and `subscriptionSecretsKey` fields are request metadata and are
+stripped before the HTTP request is sent.
+
+A request names the engine as its user agent with the header `User-Agent: SAPL/<version>`,
+unless `headers` sets a `User-Agent` itself.
 
 Polling cadence is not a request setting. Each call issues one request and emits one
 value. The engine re-evaluates the attribute on its own schedule via the
@@ -56,9 +60,11 @@ HTTP credentials (API keys, bearer tokens, custom headers) are sourced from the
 embedded directly in policies.
 
 Every credential is a **named** entry that declares both its headers and the
-destinations it may be sent to. A policy selects an entry with `secretsKey`. It can
-never supply the credential itself, and the entry can never be sent to a URL outside
-its `allowedBaseUrls`. There is no unnamed default credential.
+destinations it may be sent to. A policy selects an entry of the `secrets` section in
+`pdp.json` with `secretsKey`, and an entry of the subscription secrets with
+`subscriptionSecretsKey`. It can never supply the credential itself, and the entry can
+never be sent to a URL outside its `allowedBaseUrls`. There is no unnamed default
+credential, and secrets that the policy does not name are not used.
 
 ### Named Credentials
 
@@ -70,27 +76,31 @@ Each entry lives at `secrets.http.<name>` and has two fields:
 | `allowedBaseUrls` | The destinations the entry may be sent to. Required. An entry that declares none permits nothing. |
 
 For a request with `"secretsKey": "weather-api"`, the PDP resolves
-`secrets.http.weather-api` from each secrets source, checks the request `baseUrl`
-against that entry's `allowedBaseUrls`, and attaches its `headers` only if the
-destination is permitted.
+`secrets.http.weather-api` from the `secrets` section in `pdp.json`, checks the request
+URL, which is the `baseUrl` followed by the `path`, against that entry's
+`allowedBaseUrls`, and attaches its `headers` only if the destination is permitted.
+`secretsKey` never reads the subscription secrets.
 
 An `allowedBaseUrls` prefix matches by scheme, host, and port, then by path prefix at
 a segment boundary. It is a structural match, not a string prefix, so
 `https://api.example.com` does not match `https://api.example.com.attacker.com`. The
 scheme is part of the match, so plaintext transport is permitted only when the operator
-lists an `http`/`ws` prefix explicitly.
+lists an `http`/`ws` prefix explicitly. A request URL with a path segment `.` or `..`,
+also in percent-encoding, matches nothing, because a server may resolve such a segment
+to a path outside the prefix.
 
 ### Header Precedence
 
 Header precedence (highest to lowest):
-1. **pdpSecrets** -- operator-configured secrets always win
-2. **Policy headers** -- non-credential headers specified in the `requestSettings` object
-3. **subscriptionSecrets** -- headers from the authorization subscription
+1. **pdpSecrets**: headers of the entry that `secretsKey` names
+2. **Policy headers**: non-credential headers specified in the `requestSettings` object
+3. **subscriptionSecrets**: headers of the entry that `subscriptionSecretsKey` names
 
-When headers from multiple sources use the same header name, the higher-priority
-source overwrites the lower-priority value. Each secrets source authorizes the
-destination through its own entry, so a credential can only reach a host that source
-bound it to.
+When a secret and the policy use the same header name, the higher-priority source
+overwrites the lower-priority value. A header that both named entries set is a
+misconfiguration. The request is refused with an error and nothing is sent. Each entry
+authorizes the destination through its own `allowedBaseUrls`, so a credential can only
+reach a host its source bound it to.
 
 ### Multi-Service Secrets Example
 
@@ -123,8 +133,20 @@ With this configuration:
 ### Subscription Secrets
 
 Subscription secrets follow the same named structure and can be supplied per
-authorization subscription. They have the lowest priority and are overridden by both
-policy headers and pdpSecrets headers.
+authorization subscription. A policy selects one of their entries with
+`subscriptionSecretsKey`, which never reads the `secrets` section in `pdp.json`. A
+request can name an entry of each source:
+
+```json
+{
+  "baseUrl": "https://api.weather.example/v1",
+  "secretsKey": "weather-api",
+  "subscriptionSecretsKey": "caller-token"
+}
+```
+
+Headers of the subscription secrets have the lowest priority and are overridden by
+policy headers.
 
 ## Security
 
@@ -134,11 +156,13 @@ returns an error instead of leaking the secret.
 
 * A `requestSettings.headers` object that carries a credential header
   (`Authorization` or `Proxy-Authorization`) is rejected. Supply credentials through
-  the `secrets` channels instead and select them with `secretsKey`. The `secretsKey`
-  field itself is non-sensitive metadata and is safe to use in policies.
-* A named secret is attached only when the request `baseUrl` matches that secret's
-  `allowedBaseUrls`. A secret with no matching entry, including one that declares none,
-  is never sent. Because the match includes the scheme, cleartext transport is an
+  the `secrets` channels instead and select them with `secretsKey` or
+  `subscriptionSecretsKey`. Both fields are non-sensitive metadata and are safe to use
+  in policies.
+* A named secret is attached only when the request URL, which is the `baseUrl` followed
+  by the `path`, matches that secret's `allowedBaseUrls`. This is the URL the request is
+  sent to. A secret with no matching entry, including one that declares none, is never
+  sent. Because the match includes the scheme, cleartext transport is an
   explicit operator choice per destination, not a policy decision.
 
 ## Media Type Handling
@@ -150,7 +174,10 @@ returns an error instead of leaking the secret.
 
 ## Timeouts
 
-Connection timeout is 10 seconds, read timeout is 30 seconds. Unresponsive
+Connection timeout is 10 seconds, read timeout is 30 seconds. The read timeout bounds
+the whole answer to a request including its body. For server-sent events it bounds the
+time until the response headers arrive, and for a WebSocket the handshake. A stream of
+server-sent events and an open WebSocket are not bounded in time. Unresponsive
 endpoints result in an error value.
 
 
@@ -169,7 +196,7 @@ Performs an HTTP PUT request with default settings.
 ```(TEXT resourceUrl).<put(OBJECT requestSettings)>``` is an attribute of the resource identified by
 the ```resourceUrl```.
 This attribute takes a ```requestSettings``` object as a parameter and performs the matching HTTP PUT
-request and polls it according the the settings.
+request.
 
 Example:
 ```sapl
@@ -184,8 +211,7 @@ permit
 ## put
 
 ```<put(OBJECT requestSettings)>``` is an environment attribute stream and takes no left-hand arguments.
-This attribute takes a ```requestSettings``` object as a parameter and performs the matching HTTP PUT request and
-polls it according the the settings.
+This attribute takes a ```requestSettings``` object as a parameter and performs the matching HTTP PUT request.
 
 Example:
 ```sapl
@@ -207,7 +233,7 @@ permit
 ```(TEXT resourceUrl).<get(OBJECT requestSettings)>``` is an attribute of the resource identified by
 the ```resourceUrl```.
 This attribute takes a ```requestSettings``` object as a parameter and performs the matching HTTP GET
-request and polls it according the the settings.
+request.
 
 Example:
 ```sapl
@@ -222,8 +248,7 @@ permit
 ## get
 
 ```<get(OBJECT requestSettings)>``` is an environment attribute stream and takes no left-hand arguments.
-This attribute takes a ```requestSettings``` object as a parameter and performs the matching HTTP GET request and
-polls it according the the settings.
+This attribute takes a ```requestSettings``` object as a parameter and performs the matching HTTP GET request.
 
 Example:
 ```sapl
@@ -261,7 +286,7 @@ permit
 
 ```<delete(OBJECT requestSettings)>``` is an environment attribute stream and takes no left-hand arguments.
 This attribute takes a ```requestSettings``` object as a parameter and performs the matching HTTP DELETE
-request and polls it according the the settings.
+request.
 
 Example:
 ```sapl
@@ -290,7 +315,7 @@ Performs an HTTP DELETE request with default settings.
 ```(TEXT resourceUrl).<delete(OBJECT requestSettings)>``` is an attribute of the resource identified by
 the ```resourceUrl```.
 This attribute takes a ```requestSettings``` object as a parameter and performs the matching HTTP DELETE
-request and polls it according the the settings.
+request.
 
 Example:
 ```sapl
@@ -305,8 +330,7 @@ permit
 ## patch
 
 ```<patch(OBJECT requestSettings)>``` is an environment attribute stream and takes no left-hand arguments.
-This attribute takes a ```requestSettings``` object as a parameter and performs the matching HTTP PATCH request and
-polls it according the the settings.
+This attribute takes a ```requestSettings``` object as a parameter and performs the matching HTTP PATCH request.
 
 Example:
 ```sapl
@@ -328,7 +352,7 @@ permit
 ```(TEXT resourceUrl).<patch(OBJECT requestSettings)>``` is an attribute of the resource identified by
 the ```resourceUrl```.
 This attribute takes a ```requestSettings``` object as a parameter and performs the matching HTTP PATCH
-request and polls it according the the settings.
+request.
 
 Example:
 ```sapl
@@ -361,7 +385,7 @@ Performs an HTTP POST request with default settings.
 ```(TEXT resourceUrl).<post(OBJECT requestSettings)>``` is an attribute of the resource identified by
 the ```resourceUrl```.
 This attribute takes a ```requestSettings``` object as a parameter and performs the matching HTTP POST
-request and polls it according the the settings.
+request.
 
 Example:
 ```sapl
@@ -376,8 +400,7 @@ permit
 ## post
 
 ```<post(OBJECT requestSettings)>``` is an environment attribute stream and takes no left-hand arguments.
-This attribute takes a ```requestSettings``` object as a parameter and performs the matching HTTP POST request and
-polls it according the the settings.
+This attribute takes a ```requestSettings``` object as a parameter and performs the matching HTTP POST request.
 
 Example:
 ```sapl
@@ -396,6 +419,14 @@ permit
 
 ## websocket
 
+```(TEXT resourceUrl).<websocket>``` is an attribute of the resource identified by the ```resourceUrl```.
+Connects to a WebSocket with default settings.
+
+
+---
+
+## websocket
+
 ```<websocket(OBJECT requestSettings)>``` is an environment attribute stream and takes no left-hand arguments.
 This attribute takes a ```requestSettings``` object as a parameter and connects to a Websocket and emits events
 as sent by the server. Upon connection, the ```body``` of the settings is sent to the server.
@@ -405,20 +436,12 @@ Example:
 policy "http example"
 permit
   var request = {
-                    "baseUrl": "https://example.com",
+                    "baseUrl": "wss://example.com",
                     "path": "/status",
                     "body": "message"
                 };
   <http.websocket(request)>.health == "GOOD";
 ```
-
-
----
-
-## websocket
-
-```(TEXT resourceUrl).<websocket>``` is an attribute of the resource identified by the ```resourceUrl```.
-Connects to a WebSocket with default settings.
 
 
 ---
@@ -435,7 +458,7 @@ Example:
 policy "http example"
 permit
   var request = { "body": "message" };
-  "https://example.com/status".<http.websocket(request)>.health == "GOOD";
+  "wss://example.com/status".<http.websocket(request)>.health == "GOOD";
 ```
 
 

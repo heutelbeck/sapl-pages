@@ -53,15 +53,20 @@ or malformed.
 
 **Signature Verification**
 
-Tokens are verified against all standard JWS algorithms:
+The signature of a token is verified for these algorithms:
 * RSA: RS256, RS384, RS512, PS256, PS384, PS512
 * ECDSA: ES256, ES384, ES512
-* HMAC: HS256, HS384, HS512
 * EdDSA: Ed25519 and Ed448
+
+A token signed with HS256, HS384 or HS512 is never trusted, because the PIP knows public keys only.
+The signature of an RSA key below 2048 bits is never trusted.
 
 Public keys for signature verification are sourced from:
 * A whitelist of trusted keys configured in policy variables
 * A remote key server that provides public keys on demand
+
+A key id with an entry in the whitelist is pinned to that entry. The key server is not asked for
+it, also where the entry is no key.
 
 **Time-based Validation**
 
@@ -82,7 +87,7 @@ Configure through policy variables in `pdp.json`:
       "secretsKey": "jwt",
       "clockSkewSeconds": 60,
       "publicKeyServer": {
-        "uri": "https://authz-server:9000/public-key/{kid}",
+        "url": "https://authz-server:9000/public-key/{kid}",
         "method": "GET",
         "keyCachingTtlMillis": 300000
       },
@@ -95,10 +100,10 @@ Configure through policy variables in `pdp.json`:
 ```
 
 The `publicKeyServer` field configures a remote endpoint that serves public keys on demand,
-keyed by the token's key ID. The URI must use `https`: a key fetched over plain `http` can be
+keyed by the token's key ID. The URL must use `https`: a key fetched over plain `http` can be
 substituted by a network attacker who could then forge tokens this PIP would accept as trusted.
-A non-`https` URI is rejected and the token is treated as untrusted. For local development only,
-set `"allowInsecureHttp": true` in `publicKeyServer` to permit an `http` URI. This is logged with
+A non-`https` URL is rejected and the token is treated as untrusted. For local development only,
+set `"allowInsecureTransport": true` in `publicKeyServer` to permit an `http` URL. This is logged with
 a prominent warning and must never be used in production. TLS authenticates the key server and
 protects the keys in transit. Keys in the `whitelist` are configured locally and are not affected.
 
@@ -116,9 +121,10 @@ exceeds this value, the token is treated as `NEVER_VALID`. Defaults to 0 (disabl
 **Validity States**
 
 * `VALID`: Token signature is trusted and time claims are satisfied
-* `EXPIRED`: Token has passed its expiration time
+* `EXPIRED`: Token has reached its expiration time
 * `IMMATURE`: Token has not yet reached its not-before time
-* `NEVER_VALID`: Token's not-before time is after its expiration time
+* `NEVER_VALID`: Token's not-before time is after its expiration time, or its lifetime exceeds
+  `maxTokenLifetimeSeconds`
 * `UNTRUSTED`: Signature verification failed or public key unavailable
 * `INCOMPATIBLE`: Token has critical header parameters
 * `INCOMPLETE`: Required claims (key ID) are missing
@@ -141,6 +147,23 @@ exceeds this value, the token is treated as `NEVER_VALID`. Defaults to 0 (disabl
 * Audience (`aud`) and issuer (`iss`) claims are not validated by the PIP.
   These are exposed in `<jwt.token>.payload` for policy authors to check
   directly in policy conditions.
+
+
+---
+
+## token
+
+```<jwt.token(TEXT secretsKeyName)>``` reads a JWT from subscription secrets using the specified
+key name and returns an object containing the decoded token data and its current validity state.
+
+This overload allows reading tokens stored under a custom key in subscription secrets.
+
+Example:
+```sapl
+policy "access token check"
+permit
+  <jwt.token("accessToken")>.valid;
+```
 
 
 ---
@@ -178,23 +201,6 @@ Example with claims:
 policy "admin access"
 permit action == "admin:action";
   "admin" in <jwt.token>.payload.roles;
-```
-
-
----
-
-## token
-
-```<jwt.token(TEXT secretsKeyName)>``` reads a JWT from subscription secrets using the specified
-key name and returns an object containing the decoded token data and its current validity state.
-
-This overload allows reading tokens stored under a custom key in subscription secrets.
-
-Example:
-```sapl
-policy "access token check"
-permit
-  <jwt.token("accessToken")>.valid;
 ```
 
 

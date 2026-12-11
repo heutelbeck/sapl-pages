@@ -73,6 +73,14 @@ To bound memory and computation on untrusted input, the following limits apply:
 
 These limits apply because this input may originate from the authorization subscription or from policy information points, which are not vetted to the same degree as the policies and variables shipped with the PDP configuration.
 
+## Validity Before 1970
+
+The Java engine and the Rust engine of SAPL differ for a certificate whose notBefore
+or notAfter is before `1970-01-01T00:00:00Z`. The Java engine reads such a certificate.
+In the Rust engine it is an error for every function and attribute of `x509`, because
+the ASN.1 library of that engine counts time from 1970. Policies meant for both
+engines must not rely on such certificates.
+
 
 ---
 
