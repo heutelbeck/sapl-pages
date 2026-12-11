@@ -49,6 +49,23 @@ These limits apply because this input may originate from the authorization subsc
 
 ---
 
+## valToYaml
+
+```valToYaml(value)```: Converts a SAPL value into block YAML. Every text is written
+in double quotes.
+
+**Example:**
+```sapl
+policy "export_audit_log"
+permit
+   var auditEntry = {"user":"bob","action":"READ","resource":"/api/data","timestamp":"2025-01-15T10:30:00Z"};
+   var auditYaml = yaml.valToYaml(auditEntry);
+   // auditYaml is "user: \"bob\"\naction: \"READ\"\n..."
+```
+
+
+---
+
 ## yamlToVal
 
 ```yamlToVal(TEXT yaml)```: Converts a well-formed YAML document into a SAPL value
@@ -64,25 +81,6 @@ permit
    var resourceConfig = "owner: alice\nclassification: CONFIDENTIAL\naccessLevel: 3";
    var parsedResource = yaml.yamlToVal(resourceConfig);
    parsedResource.owner == subject.name;
-```
-
-
----
-
-## valToYaml
-
-```valToYaml(value)```: Converts a SAPL value into block YAML. Every text is written
-in double quotes.
-
-**Example:**
-```sapl
-policy "export_audit_log"
-permit
-   var auditEntry = {"user":"bob","action":"READ","resource":"/api/data","timestamp":"2025-01-15T10:30:00Z"};
-   var auditYaml = yaml.valToYaml(auditEntry);
-   // auditYaml is "user: "bob"
-action: "READ"
-..."
 ```
 
 

@@ -92,6 +92,7 @@ Accepts certificates in PEM or DER format and returns a JSON object containing a
 certificate fields including subject, issuer, validity dates, serial number, and
 public key information. Use this when multiple certificate properties are needed
 in a single policy.
+The Rust engine refuses a certificate whose notBefore or notAfter is before 1970. See the library documentation.
 
 Example: Validate multiple certificate properties for mTLS
 ```sapl
@@ -106,104 +107,13 @@ permit action == "api.call";
 
 ---
 
-## extractSubjectDn
-
-```extractSubjectDn(TEXT certPem)```: Extracts the Subject Distinguished Name.
-
-Returns the full DN string in RFC 2253 format. Use this for matching against
-specific organizations or organizational units in certificate-based access control.
-
-Example: Restrict access to specific department
-```sapl
-policy "allow hr department only"
-permit action == "read" && resource.type == "personnel-records";
-  var subjectDn = x509.extractSubjectDn(subject.clientCertificate);
-  subjectDn =~ "OU=Human Resources,O=Acme Corp";
-```
-
-
----
-
-## extractIssuerDn
-
-```extractIssuerDn(TEXT certPem)```: Extracts the Issuer Distinguished Name.
-
-Returns the full issuer DN string in RFC 2253 format. Use this to verify
-certificates were issued by trusted CAs.
-
-Example: Require certificates from internal CA
-```sapl
-policy "internal ca only"
-permit
-  var issuerDn = x509.extractIssuerDn(subject.clientCertificate);
-  issuerDn =~ "CN=Acme Internal CA,O=Acme Corp";
-```
-
-
----
-
-## extractCommonName
-
-```extractCommonName(TEXT certPem)```: Extracts the Common Name from the subject.
-
-Returns just the CN field from the certificate subject, which typically contains
-the hostname or entity name. If several relative names contain a CN, the most
-specific one is returned, last in encoding order. This is simpler than parsing
-the full DN when only the CN is needed.
-
-Example: Verify service identity in mTLS
-```sapl
-policy "service-to-service auth"
-permit action == "invoke";
-  var serviceName = x509.extractCommonName(subject.clientCertificate);
-  serviceName in resource.allowedServices;
-```
-
-
----
-
-## extractSerialNumber
-
-```extractSerialNumber(TEXT certPem)```: Extracts the certificate serial number.
-
-Returns the serial number as a decimal string. Use this for certificate revocation
-checking or tracking specific certificates in audit logs.
-
-Example: Block revoked certificates
-```sapl
-policy "check revocation list"
-deny
-  var serial = x509.extractSerialNumber(subject.clientCertificate);
-  serial in data.revokedSerials;
-```
-
-
----
-
-## extractNotBefore
-
-```extractNotBefore(TEXT certPem)```: Extracts the certificate validity start date.
-
-Returns the date in ISO 8601 format. Use this to implement time-based access
-restrictions or maintenance windows.
-
-Example: Enforce staged certificate rollout
-```sapl
-policy "new certificates only after cutover"
-permit
-  var notBefore = x509.extractNotBefore(subject.clientCertificate);
-  !time.before(notBefore, "2025-01-01T00:00:00Z");
-```
-
-
----
-
 ## extractNotAfter
 
 ```extractNotAfter(TEXT certPem)```: Extracts the certificate validity end date.
 
 Returns the date in ISO 8601 format. Use this to implement proactive certificate
 renewal warnings or temporary access grants.
+The Rust engine refuses a certificate whose notBefore or notAfter is before 1970. See the library documentation.
 
 Example: Warn about expiring certificates
 ```sapl
@@ -326,6 +236,7 @@ Returns true if the given timestamp falls within the certificate's validity peri
 (between notBefore and notAfter). Use this for time-based access or historical
 audit validation. The timestamp has seconds, an offset, and a year of four digits without a sign.
 A date alone is not accepted.
+The Rust engine refuses a certificate whose notBefore or notAfter is before 1970. See the library documentation.
 
 Example: Check validity during maintenance window
 ```sapl
@@ -333,6 +244,99 @@ policy "maintenance window access"
 permit action == "admin" && resource.type == "production";
   var maintenanceStart = "2025-06-15T02:00:00Z";
   x509.isValidAt(subject.adminCertificate, maintenanceStart);
+```
+
+
+---
+
+## extractSubjectDn
+
+```extractSubjectDn(TEXT certPem)```: Extracts the Subject Distinguished Name.
+
+Returns the full DN string in RFC 2253 format. Use this for matching against
+specific organizations or organizational units in certificate-based access control.
+
+Example: Restrict access to specific department
+```sapl
+policy "allow hr department only"
+permit action == "read" && resource.type == "personnel-records";
+  var subjectDn = x509.extractSubjectDn(subject.clientCertificate);
+  subjectDn =~ "OU=Human Resources,O=Acme Corp";
+```
+
+
+---
+
+## extractIssuerDn
+
+```extractIssuerDn(TEXT certPem)```: Extracts the Issuer Distinguished Name.
+
+Returns the full issuer DN string in RFC 2253 format. Use this to verify
+certificates were issued by trusted CAs.
+
+Example: Require certificates from internal CA
+```sapl
+policy "internal ca only"
+permit
+  var issuerDn = x509.extractIssuerDn(subject.clientCertificate);
+  issuerDn =~ "CN=Acme Internal CA,O=Acme Corp";
+```
+
+
+---
+
+## extractCommonName
+
+```extractCommonName(TEXT certPem)```: Extracts the Common Name from the subject.
+
+Returns just the CN field from the certificate subject, which typically contains
+the hostname or entity name. If several relative names contain a CN, the most
+specific one is returned, last in encoding order. This is simpler than parsing
+the full DN when only the CN is needed.
+
+Example: Verify service identity in mTLS
+```sapl
+policy "service-to-service auth"
+permit action == "invoke";
+  var serviceName = x509.extractCommonName(subject.clientCertificate);
+  serviceName in resource.allowedServices;
+```
+
+
+---
+
+## extractSerialNumber
+
+```extractSerialNumber(TEXT certPem)```: Extracts the certificate serial number.
+
+Returns the serial number as a decimal string. Use this for certificate revocation
+checking or tracking specific certificates in audit logs.
+
+Example: Block revoked certificates
+```sapl
+policy "check revocation list"
+deny
+  var serial = x509.extractSerialNumber(subject.clientCertificate);
+  serial in data.revokedSerials;
+```
+
+
+---
+
+## extractNotBefore
+
+```extractNotBefore(TEXT certPem)```: Extracts the certificate validity start date.
+
+Returns the date in ISO 8601 format. Use this to implement time-based access
+restrictions or maintenance windows.
+The Rust engine refuses a certificate whose notBefore or notAfter is before 1970. See the library documentation.
+
+Example: Enforce staged certificate rollout
+```sapl
+policy "new certificates only after cutover"
+permit
+  var notBefore = x509.extractNotBefore(subject.clientCertificate);
+  !time.before(notBefore, "2025-01-01T00:00:00Z");
 ```
 
 

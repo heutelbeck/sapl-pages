@@ -67,12 +67,15 @@ graph.isReachable(rolesHierarchy, subject.role, "viewer");
 
 ---
 
-## reachablePaths
+## transitiveClosure
 
-```graph.reachablePaths(OBJECT graph, STRING|ARRAY initial)```: Single-source shortest
-paths via BFS. O(V + E). Returns array of paths (each an array of node IDs). The total
-emitted path steps are capped at 1000000 and an error value is returned above that, since
-paths can grow to O(V^2) on a large or runtime-supplied graph.
+```graph.transitiveClosure(OBJECT entityGraph, STRING edgeKey)```: All-pairs transitive
+closure of the entity graph. Each array lists reachable nodes in graph order.
+
+```sapl
+var closed = graph.transitiveClosure(roleEntities, "children");
+"viewer" in closed[(subject.role)];
+```
 
 
 ---
@@ -85,19 +88,6 @@ The total number of entries can grow quadratically with the number of nodes.
 
 ```sapl
 var closed = graph.transitiveClosure(rolesHierarchy);
-"viewer" in closed[(subject.role)];
-```
-
-
----
-
-## transitiveClosure
-
-```graph.transitiveClosure(OBJECT entityGraph, STRING edgeKey)```: All-pairs transitive
-closure of the entity graph. Each array lists reachable nodes in graph order.
-
-```sapl
-var closed = graph.transitiveClosure(roleEntities, "children");
 "viewer" in closed[(subject.role)];
 ```
 
@@ -144,9 +134,13 @@ var perms = graph.transitiveClosureProjection(roleEntities, "children", "permiss
 
 ---
 
-## reachable_paths
+## reachablePaths
 
-Deprecated alias for `graph.reachablePaths`. Returns the same shortest paths.
+```graph.reachablePaths(OBJECT graph, STRING|ARRAY initial)```: Single-source shortest
+paths via BFS. O(V + E). Returns array of paths (each an array of node IDs). The total
+emitted path steps are capped at 1000000 and an error value is returned above that, since
+paths can grow to O(V^2) on a large or runtime-supplied graph.
+
 
 ---
 
