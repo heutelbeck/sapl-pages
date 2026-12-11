@@ -12,6 +12,8 @@ Digital signature verification functions for RSA, ECDSA, and EdDSA signatures us
 
 Verify digital signatures using public key cryptography. All functions take
 a message, signature, and PEM-encoded public key, returning true if valid.
+Signature text accepts hexadecimal, standard Base64, or URL-safe Base64, with optional padding.
+Whitespace is stripped from the ends.
 
 ## Algorithm Selection
 
@@ -66,6 +68,7 @@ hex-encoded (e.g., "3045022100..."). Signature format is auto-detected
 To bound memory and computation on untrusted input, the following limits apply:
 
 - The PEM-encoded public key is limited to 256 KB (262144 characters).
+- RSA verification requires a modulus of 2048 to 16384 bits and an odd public exponent from 3 to 8589934591.
 
 These limits apply because this input may originate from the authorization subscription or from policy information points, which are not vetted to the same degree as the policies and variables shipped with the PDP configuration.
 
@@ -77,14 +80,14 @@ These limits apply because this input may originate from the authorization subsc
 ```isValidRsaSha256(TEXT message, TEXT signature, TEXT publicKeyPem)```: Validates an RSA signature using SHA-256.
 
 Checks whether the signature was created using the private key corresponding to the
-public key. Signature must be in hexadecimal or Base64 format.
+public key. Signature must be in hexadecimal, standard Base64, or URL-safe Base64 format. Base64 padding is optional.
 
 Use for API authentication, document signing, and general RSA signature validation
 where SHA-256 hash strength is sufficient.
 
 **Parameters:**
 - message: The original message that was signed
-- signature: The signature in hexadecimal or Base64 format
+- signature: The signature in hexadecimal, standard Base64, or URL-safe Base64 format
 - publicKeyPem: The RSA public key in PEM format
 
 **Examples:**
@@ -109,7 +112,7 @@ requires stronger hashing than SHA-256.
 
 **Parameters:**
 - message: The original message that was signed
-- signature: The signature in hexadecimal or Base64 format
+- signature: The signature in hexadecimal, standard Base64, or URL-safe Base64 format
 - publicKeyPem: The RSA public key in PEM format
 
 **Examples:**
@@ -131,7 +134,7 @@ family, use for high-security requirements.
 
 **Parameters:**
 - message: The original message that was signed
-- signature: The signature in hexadecimal or Base64 format
+- signature: The signature in hexadecimal, standard Base64, or URL-safe Base64 format
 - publicKeyPem: The RSA public key in PEM format
 
 **Examples:**
@@ -154,7 +157,7 @@ with smaller keys.
 
 **Parameters:**
 - message: The original message that was signed
-- signature: The signature in hexadecimal or Base64 format
+- signature: The signature in hexadecimal, standard Base64, or URL-safe Base64 format
 - publicKeyPem: The EC public key in PEM format
 
 **Examples:**
@@ -176,7 +179,7 @@ Use when security policy requires stronger curves than P-256.
 
 **Parameters:**
 - message: The original message that was signed
-- signature: The signature in hexadecimal or Base64 format
+- signature: The signature in hexadecimal, standard Base64, or URL-safe Base64 format
 - publicKeyPem: The EC public key in PEM format
 
 **Examples:**
@@ -198,7 +201,7 @@ Strongest NIST elliptic curve, use for highest security requirements.
 
 **Parameters:**
 - message: The original message that was signed
-- signature: The signature in hexadecimal or Base64 format
+- signature: The signature in hexadecimal, standard Base64, or URL-safe Base64 format
 - publicKeyPem: The EC public key in PEM format
 
 **Examples:**
@@ -219,10 +222,13 @@ Checks EdDSA (Edwards-curve Digital Signature Algorithm) signatures using the
 Ed25519 curve. Ed25519 is fast, secure, and has small keys and signatures.
 
 Standard in SSH keys, TLS 1.3, Signal Protocol, and many blockchain implementations.
+Public keys must canonically encode a nonidentity point in the prime-order subgroup.
+Invalid keys or signature text produce an error value. Invalid signature bytes,
+including noncanonical encodings and small order R points, return false.
 
 **Parameters:**
 - message: The original message that was signed
-- signature: The signature in hexadecimal or Base64 format
+- signature: The signature in hexadecimal, standard Base64, or URL-safe Base64 format
 - publicKeyPem: The Ed25519 public key in PEM format
 
 **Examples:**

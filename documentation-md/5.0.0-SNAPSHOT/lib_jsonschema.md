@@ -96,6 +96,16 @@ Example: If `resource.form = {"zip": "ABC"}` fails pattern validation,
 `result.errors` contains: `[{"path": "/zip", "message": "does not match
 pattern ^[0-9]{5}$", "type": "pattern", "schemaPath": "/properties/zip"}]`.
 
+## Schemas
+
+A schema is a JSON Schema of the dialect its `$schema` names, or of draft 2020-12
+without one. A schema that does not comply with its dialect is an error of the call
+and no finding about the value, and so is a provided schema that does not. A
+reference names a provided schema by its `$id` or a meta-schema of JSON Schema of
+draft 4, 6, 7, 2019-09 or 2020-12, under `http://json-schema.org/` or
+`https://json-schema.org/`. No other schema is loaded: no file and nothing from
+the network.
+
 ## Patterns
 
 The `pattern` and `patternProperties` keywords use the syntax of the Rust
@@ -152,6 +162,61 @@ permit action == "upload:document";
   };
   var result = jsonschema.validate(resource.metadata, metadataSchema);
   result.valid;
+```
+
+
+---
+
+## validateWithExternalSchemas
+
+```validateWithExternalSchemas(validationSubject, OBJECT jsonSchema, ARRAY externalSchemas)```:
+This function validates the ```validationSubject``` against the provided JSON schema `schema` and returns
+a detailed validation result including error details.
+
+The result contains a `valid` boolean field and an `errors` array with detailed information about any
+validation failures. Each error includes the location in the subject (`path`), a human-readable message,
+the validation keyword that failed (`type`), and the schema location (`schemaPath`).
+
+The schema itself cannot be validated and improper schema definitions may lead to unexpected results.
+If the ```jsonSchema``` contains external references to other ```schemas```, the validation function
+looks up the schemas in ```externalSchemas``` based on explicitly defined ```$id``` field in the schemas.
+If no $id field is provided, the schema will not be detectable.
+
+*Note:* The schema is expected to comply with: [JSON Schema 2020-12](https://json-schema.org/draft/2020-12)
+
+**Example:**
+```sapl
+policy "validate_api_request_with_shared_schemas"
+permit action == "api:call";
+  var addressSchema = {
+    "$id": "https://schemas.company.com/address",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "street": { "type": "string" },
+      "city": { "type": "string" },
+      "country": { "type": "string", "minLength": 2, "maxLength": 2 }
+    },
+    "required": ["street", "city", "country"]
+  };
+  var userSchema = {
+    "$id": "https://schemas.company.com/user",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "userId": { "type": "string", "format": "uuid" },
+      "email": { "type": "string", "format": "email" },
+      "role": { "enum": ["user", "admin", "auditor"] },
+      "address": { "$ref": "https://schemas.company.com/address" }
+    },
+    "required": ["userId", "email", "role"]
+  };
+  var result = jsonschema.validateWithExternalSchemas(
+    resource.userData,
+    userSchema,
+    [addressSchema]
+  );
+  result.valid || result.errors[0].type == "required";
 ```
 
 
@@ -235,61 +300,6 @@ permit
            "C" : { "x" : 1, "y" : 2, "z" : 3 }
         };
   jsonschema.isCompliantWithExternalSchemas(invalid, triangleSchema, [externals]) == false;
-```
-
-
----
-
-## validateWithExternalSchemas
-
-```validateWithExternalSchemas(validationSubject, OBJECT jsonSchema, ARRAY externalSchemas)```:
-This function validates the ```validationSubject``` against the provided JSON schema `schema` and returns
-a detailed validation result including error details.
-
-The result contains a `valid` boolean field and an `errors` array with detailed information about any
-validation failures. Each error includes the location in the subject (`path`), a human-readable message,
-the validation keyword that failed (`type`), and the schema location (`schemaPath`).
-
-The schema itself cannot be validated and improper schema definitions may lead to unexpected results.
-If the ```jsonSchema``` contains external references to other ```schemas```, the validation function
-looks up the schemas in ```externalSchemas``` based on explicitly defined ```$id``` field in the schemas.
-If no $id field is provided, the schema will not be detectable.
-
-*Note:* The schema is expected to comply with: [JSON Schema 2020-12](https://json-schema.org/draft/2020-12)
-
-**Example:**
-```sapl
-policy "validate_api_request_with_shared_schemas"
-permit action == "api:call";
-  var addressSchema = {
-    "$id": "https://schemas.company.com/address",
-    "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "type": "object",
-    "properties": {
-      "street": { "type": "string" },
-      "city": { "type": "string" },
-      "country": { "type": "string", "minLength": 2, "maxLength": 2 }
-    },
-    "required": ["street", "city", "country"]
-  };
-  var userSchema = {
-    "$id": "https://schemas.company.com/user",
-    "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "type": "object",
-    "properties": {
-      "userId": { "type": "string", "format": "uuid" },
-      "email": { "type": "string", "format": "email" },
-      "role": { "enum": ["user", "admin", "auditor"] },
-      "address": { "$ref": "https://schemas.company.com/address" }
-    },
-    "required": ["userId", "email", "role"]
-  };
-  var result = jsonschema.validateWithExternalSchemas(
-    resource.userData,
-    userSchema,
-    [addressSchema]
-  );
-  result.valid || result.errors[0].type == "required";
 ```
 
 

@@ -244,6 +244,8 @@ permit action == "query" && resource.type == "production-db";
 Computes the certificate fingerprint using the specified algorithm and compares it
 to the expected value. This implements certificate pinning to ensure the exact
 certificate is being used, preventing man-in-the-middle attacks.
+The expected fingerprint is hexadecimal in either case, with or without a colon
+between the bytes.
 
 Example: Pin production service certificates
 ```sapl
@@ -265,7 +267,8 @@ permit action == "connect" && resource.type == "payment-gateway";
 
 Returns an array of SANs, which can include DNS names, IP addresses, email addresses,
 and URIs. Each entry is an object with type and value fields. Use this when the
-certificate subject doesn't match the accessed resource name.
+certificate subject doesn't match the accessed resource name. An IPv4 address is
+written in dotted decimal, an IPv6 address in the compressed lowercase form of RFC 5952.
 
 Example: Check SAN for virtual hosts
 ```sapl
@@ -285,7 +288,8 @@ permit action == "route";
 Checks the dNSName Subject Alternative Names for the specified DNS name. The subject
 Common Name is deliberately not consulted, since RFC 9525 deprecates CN-based hostname
 matching. This is simpler than extracting SANs and checking manually, and handles
-wildcard certificates correctly.
+wildcard certificates correctly. A wildcard stands for exactly one label at the left
+end. A name with a final dot matches nothing.
 
 Example: Verify certificate is valid for accessed domain
 ```sapl

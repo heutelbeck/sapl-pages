@@ -165,6 +165,36 @@ returns an error instead of leaking the secret.
   sent. Because the match includes the scheme, cleartext transport is an
   explicit operator choice per destination, not a policy decision.
 
+### Allowed Destinations
+
+Without further configuration a policy can request every destination the PDP can
+reach, also loopback and private addresses. The operator limits the destinations with
+`allowedBaseUrls` in the variable `http` of `pdp.json`:
+
+```json
+{
+  "variables": {
+    "http": {
+      "allowedBaseUrls": [ "https://api.example.com/v1", "wss://events.example.com" ]
+    }
+  }
+}
+```
+
+If the list is set, every request and every WebSocket must go to a URL within one of
+its prefixes. The scheme, the host and the port must be equal, and the path must be the
+path of the prefix or continue it at a segment boundary. A URL with a segment `.` or
+`..` is within no prefix. Any other request returns an error and nothing is sent. An
+empty list allows no destination.
+
+With this configuration:
+* `{ "baseUrl": "https://api.example.com/v1/users" }` is requested.
+* `{ "baseUrl": "http://127.0.0.1:8080/admin" }` is rejected.
+* `{ "baseUrl": "https://api.example.com.evil.org" }` is rejected.
+
+The list does not replace the `allowedBaseUrls` of a secret. A secret travels only to
+a destination that the list and its own entry both permit.
+
 ## Media Type Handling
 
 * `application/json`: Response body is parsed and mapped to a SAPL value.
@@ -329,26 +359,6 @@ permit
 
 ## patch
 
-```<patch(OBJECT requestSettings)>``` is an environment attribute stream and takes no left-hand arguments.
-This attribute takes a ```requestSettings``` object as a parameter and performs the matching HTTP PATCH request.
-
-Example:
-```sapl
-policy "http example"
-permit
-  var request = {
-                    "baseUrl": "https://example.com",
-                    "path": "/status",
-                    "body": { "action": "turnOff", "resource": "heater" }
-                };
-  <http.patch(request)>.status == "off";
-```
-
-
----
-
-## patch
-
 ```(TEXT resourceUrl).<patch(OBJECT requestSettings)>``` is an attribute of the resource identified by
 the ```resourceUrl```.
 This attribute takes a ```requestSettings``` object as a parameter and performs the matching HTTP PATCH
@@ -368,6 +378,26 @@ permit
 
 ```(TEXT resourceUrl).<patch>``` is an attribute of the resource identified by the ```resourceUrl```.
 Performs an HTTP PATCH request with default settings.
+
+
+---
+
+## patch
+
+```<patch(OBJECT requestSettings)>``` is an environment attribute stream and takes no left-hand arguments.
+This attribute takes a ```requestSettings``` object as a parameter and performs the matching HTTP PATCH request.
+
+Example:
+```sapl
+policy "http example"
+permit
+  var request = {
+                    "baseUrl": "https://example.com",
+                    "path": "/status",
+                    "body": { "action": "turnOff", "resource": "heater" }
+                };
+  <http.patch(request)>.status == "off";
+```
 
 
 ---
@@ -419,14 +449,6 @@ permit
 
 ## websocket
 
-```(TEXT resourceUrl).<websocket>``` is an attribute of the resource identified by the ```resourceUrl```.
-Connects to a WebSocket with default settings.
-
-
----
-
-## websocket
-
 ```<websocket(OBJECT requestSettings)>``` is an environment attribute stream and takes no left-hand arguments.
 This attribute takes a ```requestSettings``` object as a parameter and connects to a Websocket and emits events
 as sent by the server. Upon connection, the ```body``` of the settings is sent to the server.
@@ -442,6 +464,14 @@ permit
                 };
   <http.websocket(request)>.health == "GOOD";
 ```
+
+
+---
+
+## websocket
+
+```(TEXT resourceUrl).<websocket>``` is an attribute of the resource identified by the ```resourceUrl```.
+Connects to a WebSocket with default settings.
 
 
 ---

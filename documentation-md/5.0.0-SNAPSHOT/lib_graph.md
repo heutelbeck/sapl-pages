@@ -26,6 +26,12 @@ every decision instead of recomputing it per request. For a large graph, or a gr
 supplied at runtime, use `reachable` (single-source) or `isReachable` (single-pair),
 which do not materialize a closure.
 
+## Closure order
+
+Closures list the graph's keys in their input order, followed by nodes that occur only
+as neighbors in the order they are first mentioned. Projections collect attributes in
+this order and preserve the order of elements in each attribute array.
+
 ## Limits
 
 The transitive closure functions are capped at 1000000 output entries and return an error
@@ -61,12 +67,21 @@ graph.isReachable(rolesHierarchy, subject.role, "viewer");
 
 ---
 
+## reachablePaths
+
+```graph.reachablePaths(OBJECT graph, STRING|ARRAY initial)```: Single-source shortest
+paths via BFS. O(V + E). Returns array of paths (each an array of node IDs). The total
+emitted path steps are capped at 1000000 and an error value is returned above that, since
+paths can grow to O(V^2) on a large or runtime-supplied graph.
+
+
+---
+
 ## transitiveClosure
 
 ```graph.transitiveClosure(OBJECT graph)```: All-pairs transitive closure via Tarjan's SCC
-+ memoized DAG closure. O(V + E + S). Traversal is iterative, so deep graphs do not
-cause a stack overflow. The output size S grows with reachability and can reach
-O(V^2) for densely connected graphs.
+decomposition. Each array lists reachable nodes in graph order. Traversal is iterative.
+The total number of entries can grow quadratically with the number of nodes.
 
 ```sapl
 var closed = graph.transitiveClosure(rolesHierarchy);
@@ -79,7 +94,7 @@ var closed = graph.transitiveClosure(rolesHierarchy);
 ## transitiveClosure
 
 ```graph.transitiveClosure(OBJECT entityGraph, STRING edgeKey)```: All-pairs transitive
-closure of entity graph. Tarjan's SCC + memoized DAG closure. O(V + E + S).
+closure of the entity graph. Each array lists reachable nodes in graph order.
 
 ```sapl
 var closed = graph.transitiveClosure(roleEntities, "children");
@@ -92,7 +107,7 @@ var closed = graph.transitiveClosure(roleEntities, "children");
 ## transitiveClosureSet
 
 ```graph.transitiveClosureSet(OBJECT entityGraph, STRING edgeKey)```: Transitive closure of
-entity graph with O(1) key lookup. Tarjan's SCC + memoized DAG closure. O(V + E + S).
+entity graph with O(1) key lookup. Each set lists its keys in graph order.
 
 ```sapl
 var closed = graph.transitiveClosureSet(roleEntities, "children");
@@ -105,7 +120,7 @@ closed[(subject.role)]["viewer"] != undefined;
 ## transitiveClosureSet
 
 ```graph.transitiveClosureSet(OBJECT graph)```: Transitive closure with O(1) key lookup.
-Tarjan's SCC + memoized DAG closure. O(V + E + S).
+Each set lists its keys in graph order.
 
 ```sapl
 var closed = graph.transitiveClosureSet(rolesHierarchy);
@@ -118,8 +133,8 @@ closed[(subject.role)]["viewer"] != undefined;
 ## transitiveClosureProjection
 
 ```graph.transitiveClosureProjection(OBJECT entityGraph, STRING edgeKey, STRING attrKey)```:
-Walks edges via Tarjan's SCC + memoized DAG closure, collects a named attribute from all
-reachable nodes. Array attributes are flattened. O(V + E + S).
+Collects a named attribute from each reachable node in graph order. Array attributes
+retain their element order and duplicates when flattened.
 
 ```sapl
 var perms = graph.transitiveClosureProjection(roleEntities, "children", "permissions");
@@ -131,11 +146,7 @@ var perms = graph.transitiveClosureProjection(roleEntities, "children", "permiss
 
 ## reachable_paths
 
-```graph.reachable_paths(OBJECT graph, STRING|ARRAY initial)```: Single-source shortest
-paths via BFS. O(V + E). Returns array of paths (each an array of node IDs). The total
-emitted path steps are capped at 1000000 and an error value is returned above that, since
-paths can grow to O(V^2) on a large or runtime-supplied graph.
-
+Deprecated alias for `graph.reachablePaths`. Returns the same shortest paths.
 
 ---
 

@@ -18,6 +18,10 @@ topic-based access control for IoT and messaging systems.
 - `+` matches exactly one topic level: `home/+/temperature` matches `home/kitchen/temperature`
 - `#` matches zero or more levels: `sensors/#` matches `sensors/floor1/room2/temp`
 
+A wildcard at the first level does not match a topic that begins with `$`, as MQTT 5.0
+section 4.7.2 rules: `#` and `+/broker/load` do not match `$SYS/broker/load`, and
+`$SYS/#` does.
+
 ## Access Control Patterns
 
 Restrict a client to topics within their assigned namespace:

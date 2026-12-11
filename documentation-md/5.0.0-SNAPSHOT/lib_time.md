@@ -572,25 +572,23 @@ The expression ```time.truncateToYear("2021-11-08T13:45:30Z")``` returns ```"202
 
 ## localIso
 
-```localIso(TEXT localDateTime)```: Parses an ISO 8601 date-time string without timezone offset using
-the PDP's system default timezone.
+```localIso(TEXT localDateTime)```: Parses an ISO 8601 date-time string without timezone offset as a
+time in UTC, whatever the time zone of the host is.
 
 **Example:**
 
-With system default timezone Europe/Berlin, the expression
-```time.localIso("2021-11-08T13:00:00")``` returns ```"2021-11-08T12:00:00Z"```.
+The expression ```time.localIso("2021-11-08T13:00:00")``` returns ```"2021-11-08T13:00:00Z"```.
 
 ---
 
 ## localDin
 
-```localDin(TEXT dinDateTime)```: Parses a DIN date-time string without timezone offset using
-the PDP's system default timezone. Returns an ISO 8601 string.
+```localDin(TEXT dinDateTime)```: Parses a DIN date-time string without timezone offset as a
+time in UTC, whatever the time zone of the host is. Returns an ISO 8601 string.
 
 **Example:**
 
-With system default timezone Europe/Berlin, the expression
-```time.localDin("08.11.2021 13:00:00")``` returns ```"2021-11-08T12:00:00Z"```.
+The expression ```time.localDin("08.11.2021 13:00:00")``` returns ```"2021-11-08T13:00:00Z"```.
 
 ---
 
@@ -611,7 +609,8 @@ returns ```"2021-11-08T08:12:35Z"```.
 ```dateTimeAtZone(TEXT localDateTime, TEXT zoneId)```: Parses an ISO 8601 date-time string and
 returns the matching ISO 8601 instant at UTC for the provided timezone.
 
-If zoneId is empty or blank, uses system default timezone.
+If zoneId is empty or blank, UTC is used. The short names of Java, such as `EST` and `PST`,
+are no time zones.
 See [timezone database](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones) for valid zoneId values.
 
 **Example:**
@@ -719,14 +718,16 @@ The expression ```time.secondOf("2021-11-08T13:00:23Z")``` returns ```23```.
 ```durationFromISO(TEXT isoDuration)```: Parses an ISO 8601 duration string and returns the duration
 in milliseconds.
 
-Format: P[n]Y[n]M[n]W[n]DT[n]H[n]M[n]S. Years (Y) and Months (M) are approximated:
-1 year = 365.2425 days, 1 month = 30.436875 days.
+The duration holds years, months, days and an optional time of day in this order, or weeks
+alone, such as `P2W`. One minus sign in front negates the whole duration. No part has a
+sign of its own. Years and months are approximated: 1 year = 365.2425 days,
+1 month = 30.436875 days. A fraction of a second is read to the millisecond.
 
 **Examples:**
 
 The expression ```time.durationFromISO("P1D")``` returns ```86400000``` (1 day in milliseconds).
 The expression ```time.durationFromISO("PT2H30M")``` returns ```9000000``` (2.5 hours in milliseconds).
-The expression ```time.durationFromISO("P1Y2M3DT4H5M6S")``` returns duration in milliseconds.
+The expression ```time.durationFromISO("P1Y2M3DT4H5M6S")``` returns ```37090350000```.
 
 ---
 
@@ -736,6 +737,7 @@ The expression ```time.durationFromISO("P1Y2M3DT4H5M6S")``` returns duration in 
 ISO 8601 duration string.
 
 Uses only hours, minutes and seconds, so the result is exact. A day is written as 24 hours.
+A negative duration has one minus sign in front.
 ```time.durationFromISO``` reads the result back to the same number of milliseconds.
 
 **Examples:**

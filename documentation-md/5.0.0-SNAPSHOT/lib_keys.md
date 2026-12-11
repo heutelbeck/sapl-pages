@@ -11,7 +11,7 @@ Functions for parsing and converting cryptographic key material including PEM pa
 # Keys Function Library
 
 Parse and convert cryptographic keys between PEM and JWK formats. Handles RSA keys at 2048 bits and above,
-EC keys on P-256, P-384, and P-521 curves, and EdDSA keys using Ed25519. All key types support full
+EC keys on P-256, P-384, and P-521 curves, and EdDSA keys using Ed25519 or Ed448. All key types support full
 bidirectional PEM and JWK conversion following RFC 7517 and RFC 7518.
 
 PEM public key inputs on other EC curves are unsupported.
@@ -120,7 +120,7 @@ permit
 ## RFC Compliance
 
 JWK conversions follow RFC 7517 (JSON Web Key format), RFC 7518 (JSON Web Algorithms for RSA and EC),
-and RFC 8037 (CFRG Elliptic Curve for EdDSA/Ed25519). This ensures interoperability with OAuth providers,
+and RFC 8037 (CFRG Elliptic Curves for Ed25519 and Ed448). This ensures interoperability with OAuth providers,
 JWT libraries, and OIDC systems.
 
 ## Integration
@@ -256,7 +256,7 @@ key material.
 EC coordinates retain their full field width, including leading zero bytes:
 32 bytes for P-256, 48 for P-384 and 66 for P-521.
 
-Supported key types: RSA (all sizes), EC (P-256, P-384, P-521), EdDSA (Ed25519).
+Supported key types: RSA (all sizes), EC (P-256, P-384, P-521), EdDSA (Ed25519 and Ed448).
 
 **Examples:**
 ```sapl
@@ -277,7 +277,7 @@ permit
 Converts a JSON Web Key (JWK) object back to PEM format. Supports RSA, EC,
 and EdDSA keys. Returns the public key in standard PEM encoding.
 
-Supported JWK types: RSA (kty: "RSA"), EC (kty: "EC"), OKP (kty: "OKP" with Ed25519).
+Supported JWK types: RSA (kty: "RSA"), EC (kty: "EC"), OKP (kty: "OKP" with Ed25519 or Ed448).
 
 **Examples:**
 ```sapl

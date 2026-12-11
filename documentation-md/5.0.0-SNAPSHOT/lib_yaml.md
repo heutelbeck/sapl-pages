@@ -26,6 +26,15 @@ is text. Infinity and NaN are errors. The tags `!!str`, `!!null`, `!!bool`, `!!i
 Keys are the text as read, so `1: a` has the key `"1"`, and a duplicate key keeps the
 last value. Any failure makes the whole call an error.
 
+## Writing
+
+A value is written as block YAML with two spaces of indentation and a line feed after
+every line. Every text is written in double quotes, so no text can be read as a number,
+a boolean or null. A key is written plain when it is an identifier of letters, digits
+and underscores and no word YAML reads as a boolean or null, and in double quotes
+otherwise. An empty array is `[]` and an empty object is `{}`. A number is written as
+SAPL writes it as JSON.
+
 ## Limits
 
 To bound memory and computation on untrusted input, the following limits apply:
@@ -36,22 +45,6 @@ To bound memory and computation on untrusted input, the following limits apply:
 - Serialization output is limited to 10000000 characters.
 
 These limits apply because this input may originate from the authorization subscription or from policy information points, which are not vetted to the same degree as the policies and variables shipped with the PDP configuration.
-
-
----
-
-## valToYaml
-
-```valToYaml(value)```: Converts a SAPL value into a YAML string representation.
-
-**Example:**
-```sapl
-policy "export_audit_log"
-permit
-   var auditEntry = {"user":"bob","action":"READ","resource":"/api/data","timestamp":"2025-01-15T10:30:00Z"};
-   var auditYaml = yaml.valToYaml(auditEntry);
-   // auditYaml contains YAML-formatted audit log entry
-```
 
 
 ---
@@ -71,6 +64,25 @@ permit
    var resourceConfig = "owner: alice\nclassification: CONFIDENTIAL\naccessLevel: 3";
    var parsedResource = yaml.yamlToVal(resourceConfig);
    parsedResource.owner == subject.name;
+```
+
+
+---
+
+## valToYaml
+
+```valToYaml(value)```: Converts a SAPL value into block YAML. Every text is written
+in double quotes.
+
+**Example:**
+```sapl
+policy "export_audit_log"
+permit
+   var auditEntry = {"user":"bob","action":"READ","resource":"/api/data","timestamp":"2025-01-15T10:30:00Z"};
+   var auditYaml = yaml.valToYaml(auditEntry);
+   // auditYaml is "user: "bob"
+action: "READ"
+..."
 ```
 
 
