@@ -15,7 +15,7 @@ Parses GraphQL queries and extracts security metrics for authorization policy de
 ## Basic Usage
 
 ```sapl
-var gql = graphql.validateQuery(resource.query, resource."schema");
+var gql = graphql.validateQuery(resource.query, resource["schema"]);
 
 // Access properties directly
 gql.valid;                  // boolean: query validity
@@ -56,7 +56,7 @@ Parses and validates a GraphQL query against a schema. Returns object with all s
 ```sapl
 policy "validate-graphql-query"
 permit action == "execute";
-  var gql = graphql.validateQuery(resource.query, resource."schema");
+  var gql = graphql.validateQuery(resource.query, resource["schema"]);
   gql.valid && gql.depth <= 5 && !("ssn" in gql.fields);
 ```
 
@@ -86,7 +86,7 @@ Calculates weighted complexity using custom field weights. Unweighted fields def
 
 **Example:**
 ```sapl
-var gql = graphql.validateQuery(resource.query, resource."schema");
+var gql = graphql.validateQuery(resource.query, resource["schema"]);
 var weights = {"posts": 5, "comments": 3, "user": 1};
 graphql.complexity(gql, weights) <= 200;
 ```
@@ -106,7 +106,7 @@ Parses and validates a GraphQL schema definition.
 ```sapl
 policy "restrict-pii-fields"
 deny action == "execute";
-  var gql = graphql.validateQuery(resource.query, resource."schema");
+  var gql = graphql.validateQuery(resource.query, resource["schema"]);
   var piiFields = ["ssn", "creditCard", "taxId"];
   piiFields any in gql.fields;
 ```
@@ -116,7 +116,7 @@ deny action == "execute";
 ```sapl
 policy "enforce-limits"
 permit action == "execute";
-  var gql = graphql.validateQuery(resource.query, resource."schema");
+  var gql = graphql.validateQuery(resource.query, resource["schema"]);
   gql.valid && gql.depth <= 5 && gql.complexity <= 100;
 ```
 
@@ -125,7 +125,7 @@ permit action == "execute";
 ```sapl
 policy "mutations-require-admin"
 permit action == "execute";
-  var gql = graphql.validateQuery(resource.query, resource."schema");
+  var gql = graphql.validateQuery(resource.query, resource["schema"]);
   gql.operation != "mutation" || subject.role == "admin";
 ```
 
@@ -134,7 +134,7 @@ permit action == "execute";
 ```sapl
 policy "prevent-batching"
 deny action == "execute";
-  var gql = graphql.validateQuery(resource.query, resource."schema");
+  var gql = graphql.validateQuery(resource.query, resource["schema"]);
   gql.security.aliasCount > 10 || gql.security.batchingScore > 50;
 ```
 
@@ -143,7 +143,7 @@ deny action == "execute";
 ```sapl
 policy "comprehensive-security"
 permit action == "execute";
-  var gql = graphql.validateQuery(resource.query, resource."schema");
+  var gql = graphql.validateQuery(resource.query, resource["schema"]);
   gql.valid &&
   gql.depth <= 5 &&
   gql.fieldCount <= 50 &&
@@ -196,7 +196,7 @@ Calculates weighted complexity with custom field weights.
 
 **Example:**
 ```sapl
-var gql = graphql.validateQuery(resource.query, resource."schema");
+var gql = graphql.validateQuery(resource.query, resource["schema"]);
 var weights = {"posts": 5, "comments": 3};
 graphql.complexity(gql, weights) <= 200;
 ```
@@ -217,7 +217,7 @@ complexity metrics, and potential security concerns.
 
 **Example:**
 ```sapl
-var gql = graphql.validateQuery(resource.query, resource."schema");
+var gql = graphql.validateQuery(resource.query, resource["schema"]);
 gql.valid && gql.depth <= 5 && !("ssn" in gql.fields);
 ```
 
@@ -251,7 +251,7 @@ Parses and validates a GraphQL schema definition.
 
 **Example:**
 ```sapl
-var schemaResult = graphql.parseSchema(resource."schema");
+var schemaResult = graphql.parseSchema(resource["schema"]);
 schemaResult.valid;
 ```
 
