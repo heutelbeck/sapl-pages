@@ -11,7 +11,7 @@ This library contains the functions for testing the compliance of a value with a
 # JSON Schema Validation
 
 Validate data structures against JSON Schema 2020-12 specifications. Two
-modes: simple boolean checks and detailed validation results with errors.
+modes: simple Boolean checks and detailed validation results with errors.
 
 ## Function Selection
 
