@@ -339,34 +339,6 @@ This attribute may return a value like:
 
 ## traccarGeofence
 
-```geofenceEntityId.<traccar.traccarGeofence>``` is an attribute that retrieves metadata for a specific geofence from
-the Traccar server using the provided geofence identifier. This method uses the environment variable
-`traccar` to retrieve the server connection configuration.
-
-**Parameters:**
-- `geofenceEntityId` *(Text)*: The identifier of the geofence in the Traccar system.
-
-**Example:**
-
-```
-"12345".<traccar.traccarGeofence>
-```
-
-This may return a value like:
-```json
-{
-    "id": 12345,
-    "name": "Geofence A",
-    "area": "Polygon",
-    "attributes": {}
-}
-```
-
-
----
-
-## traccarGeofence
-
 ```geofenceEntityId.<traccar.traccarGeofence(serverName)>``` is an attribute that retrieves metadata for a specific
 geofence from the Traccar server using the provided geofence identifier.
 It selects the named operator server from the `traccar` environment variable.
@@ -394,21 +366,47 @@ This may return a value like:
 
 ---
 
-## geofenceGeometry
+## traccarGeofence
 
-```geofenceEntityId.<traccar.geofenceGeometry(serverName)>``` is an attribute that converts geofence metadata into
-GeoJSON format for geometric representation. A circle becomes a polygon, a line stays a line, and any other area keeps its kind of geometry.
-It selects the named operator server from the `traccar` environment variable.
+```geofenceEntityId.<traccar.traccarGeofence>``` is an attribute that retrieves metadata for a specific geofence from
+the Traccar server using the provided geofence identifier. This method uses the environment variable
+`traccar` to retrieve the server connection configuration.
 
 **Parameters:**
-
 - `geofenceEntityId` *(Text)*: The identifier of the geofence in the Traccar system.
-- `serverName` *(Text)*: The name of the operator-configured Traccar server.
 
 **Example:**
 
 ```
-"12345".<traccar.geofenceGeometry("prod")>
+"12345".<traccar.traccarGeofence>
+```
+
+This may return a value like:
+```json
+{
+    "id": 12345,
+    "name": "Geofence A",
+    "area": "Polygon",
+    "attributes": {}
+}
+```
+
+
+---
+
+## geofenceGeometry
+
+```geofenceEntityId.<traccar.geofenceGeometry>``` is an attribute that converts geofence metadata into GeoJSON format
+for geometric representation. A circle becomes a polygon, a line stays a line, and any other area keeps its kind of geometry. This method uses the environment variable `traccar` to retrieve the
+server connection configuration.
+
+**Parameters:**
+- `geofenceEntityId` *(Text)*: The identifier of the geofence in the Traccar system.
+
+**Example:**
+
+```
+"12345".<traccar.geofenceGeometry>
 ```
 
 This may return a value like:
@@ -432,17 +430,19 @@ This may return a value like:
 
 ## geofenceGeometry
 
-```geofenceEntityId.<traccar.geofenceGeometry>``` is an attribute that converts geofence metadata into GeoJSON format
-for geometric representation. A circle becomes a polygon, a line stays a line, and any other area keeps its kind of geometry. This method uses the environment variable `traccar` to retrieve the
-server connection configuration.
+```geofenceEntityId.<traccar.geofenceGeometry(serverName)>``` is an attribute that converts geofence metadata into
+GeoJSON format for geometric representation. A circle becomes a polygon, a line stays a line, and any other area keeps its kind of geometry.
+It selects the named operator server from the `traccar` environment variable.
 
 **Parameters:**
+
 - `geofenceEntityId` *(Text)*: The identifier of the geofence in the Traccar system.
+- `serverName` *(Text)*: The name of the operator-configured Traccar server.
 
 **Example:**
 
 ```
-"12345".<traccar.geofenceGeometry>
+"12345".<traccar.geofenceGeometry("prod")>
 ```
 
 This may return a value like:
