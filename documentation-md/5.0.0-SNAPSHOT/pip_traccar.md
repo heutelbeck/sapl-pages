@@ -202,33 +202,6 @@ This policy information point can fetch device positions and geofences from a tr
 
 ## position
 
-```deviceEntityId.<traccar.position(serverName)>``` is an attribute that converts the most recent position of a
-specific device from the Traccar server into GeoJSON format.
-It selects the named operator server from the `traccar` environment variable.
-
-**Parameters:**
-- `deviceEntityId` *(Text)*: The identifier of the device in the Traccar system.
-- `serverName` *(Text)*: The name of the operator-configured Traccar server.
-
-**Example:**
-
-```
-"12345".<traccar.position("prod")>
-```
-
-This may return a value like:
-```json
-{
-    "type": "Point",
-    "coordinates": [102.0, 0.5]
-}
-```
-
-
----
-
-## position
-
 ```deviceEntityId.<traccar.position>``` is an attribute that converts the most recent position of a specific device
 from the Traccar server into GeoJSON format. This method uses the environment variable `traccar`
 to retrieve the server connection configuration.
@@ -253,79 +226,27 @@ This may return a value like:
 
 ---
 
-## device
+## position
 
-```deviceEntityId.<traccar.device(serverName)>``` is an attribute that fetches detailed metadata for a specific device from
-the Traccar server.
-The device is identified using the `deviceEntityId` parameter, which is the identifier of the device in Traccar,
-not the device's `uniqueId` in the database.
+```deviceEntityId.<traccar.position(serverName)>``` is an attribute that converts the most recent position of a
+specific device from the Traccar server into GeoJSON format.
 It selects the named operator server from the `traccar` environment variable.
 
- **Parameters:**
- - `deviceEntityId` *(Text)*: The identifier of the device in the Traccar system.
- - `serverName` *(Text)*: The name of the operator-configured Traccar server.
+**Parameters:**
+- `deviceEntityId` *(Text)*: The identifier of the device in the Traccar system.
+- `serverName` *(Text)*: The name of the operator-configured Traccar server.
 
 **Example:**
 
 ```
-"12345".<traccar.device("prod")>
+"12345".<traccar.position("prod")>
 ```
 
 This may return a value like:
 ```json
 {
-    "id": 0,
-    "name": "string",
-    "uniqueId": "string",
-    "status": "string",
-    "disabled": true,
-    "lastUpdate": "2019-08-24T14:15:22Z",
-    "positionId": 0,
-    "groupId": 0,
-    "phone": "string",
-    "model": "string",
-    "contact": "string",
-    "category": "string",
-    "attributes": {}
-}
-```
-
-
----
-
-## device
-
-```deviceEntityId.<traccar.device>``` is an attribute that fetches detailed metadata for a specific device from
-the Traccar server.
-The device is identified using the `deviceEntityId` parameter, which is the identifier of the device in Traccar,
-not the device's `uniqueId` in the database.
-This method uses the environment variable `traccar` to retrieve the server connection configuration.
-
- **Parameters:**
- - `deviceEntityId` *(Text)*: The identifier of the device in the Traccar system.
-
-**Example:**
-
-```
-"12345".<traccar.device>
-```
-
-This may return a value like:
-```json
-{
-    "id": 0,
-    "name": "string",
-    "uniqueId": "string",
-    "status": "string",
-    "disabled": true,
-    "lastUpdate": "2019-08-24T14:15:22Z",
-    "positionId": 0,
-    "groupId": 0,
-    "phone": "string",
-    "model": "string",
-    "contact": "string",
-    "category": "string",
-    "attributes": {}
+    "type": "Point",
+    "coordinates": [102.0, 0.5]
 }
 ```
 
@@ -475,17 +396,19 @@ This may return a value like:
 
 ## geofenceGeometry
 
-```geofenceEntityId.<traccar.geofenceGeometry>``` is an attribute that converts geofence metadata into GeoJSON format
-for geometric representation. A circle becomes a polygon, a line stays a line, and any other area keeps its kind of geometry. This method uses the environment variable `traccar` to retrieve the
-server connection configuration.
+```geofenceEntityId.<traccar.geofenceGeometry(serverName)>``` is an attribute that converts geofence metadata into
+GeoJSON format for geometric representation. A circle becomes a polygon, a line stays a line, and any other area keeps its kind of geometry.
+It selects the named operator server from the `traccar` environment variable.
 
 **Parameters:**
+
 - `geofenceEntityId` *(Text)*: The identifier of the geofence in the Traccar system.
+- `serverName` *(Text)*: The name of the operator-configured Traccar server.
 
 **Example:**
 
 ```
-"12345".<traccar.geofenceGeometry>
+"12345".<traccar.geofenceGeometry("prod")>
 ```
 
 This may return a value like:
@@ -509,19 +432,17 @@ This may return a value like:
 
 ## geofenceGeometry
 
-```geofenceEntityId.<traccar.geofenceGeometry(serverName)>``` is an attribute that converts geofence metadata into
-GeoJSON format for geometric representation. A circle becomes a polygon, a line stays a line, and any other area keeps its kind of geometry.
-It selects the named operator server from the `traccar` environment variable.
+```geofenceEntityId.<traccar.geofenceGeometry>``` is an attribute that converts geofence metadata into GeoJSON format
+for geometric representation. A circle becomes a polygon, a line stays a line, and any other area keeps its kind of geometry. This method uses the environment variable `traccar` to retrieve the
+server connection configuration.
 
 **Parameters:**
-
 - `geofenceEntityId` *(Text)*: The identifier of the geofence in the Traccar system.
-- `serverName` *(Text)*: The name of the operator-configured Traccar server.
 
 **Example:**
 
 ```
-"12345".<traccar.geofenceGeometry("prod")>
+"12345".<traccar.geofenceGeometry>
 ```
 
 This may return a value like:
@@ -623,6 +544,42 @@ This may return a value like:
 
 ## devices
 
+```<traccar.devices>``` is an environment attribute that retrieves a list of devices from the
+[Traccar server endpoint](https://www.traccar.org/api-reference/#tag/Devices/paths/~1devices/get).
+It uses the value of the environment variable `traccar` to connect to the server.
+
+ **Example:**
+
+```
+<traccar.devices>
+```
+
+This attribute may return a value like:
+```json
+[
+  {
+    "id": 0,
+    "name": "string",
+    "uniqueId": "string",
+    "status": "string",
+    "disabled": true,
+    "lastUpdate": "2019-08-24T14:15:22Z",
+    "positionId": 0,
+    "groupId": 0,
+    "phone": "string",
+    "model": "string",
+    "contact": "string",
+    "category": "string",
+    "attributes": {}
+  }
+]
+```
+
+
+---
+
+## devices
+
 ```<traccar.devices(serverName)>``` is an environment attribute that retrieves a list of devices from the
 [Traccar server endpoint](https://www.traccar.org/api-reference/#tag/Devices/paths/~1devices/get).
 It selects the named operator server from the `traccar` environment variable.
@@ -661,36 +618,27 @@ This attribute may return a value like:
 
 ---
 
-## devices
+## geofences
 
-```<traccar.devices>``` is an environment attribute that retrieves a list of devices from the
-[Traccar server endpoint](https://www.traccar.org/api-reference/#tag/Devices/paths/~1devices/get).
+```<traccar.geofences>``` is an environment attribute that retrieves a list of all geofences from the Traccar server.
 It uses the value of the environment variable `traccar` to connect to the server.
 
- **Example:**
+**Example:**
 
 ```
-<traccar.devices>
+<traccar.geofences>
 ```
 
-This attribute may return a value like:
+This may return a value like:
 ```json
 [
-  {
-    "id": 0,
-    "name": "string",
-    "uniqueId": "string",
-    "status": "string",
-    "disabled": true,
-    "lastUpdate": "2019-08-24T14:15:22Z",
-    "positionId": 0,
-    "groupId": 0,
-    "phone": "string",
-    "model": "string",
-    "contact": "string",
-    "category": "string",
-    "attributes": {}
-  }
+    {
+        "id": 0,
+        "name": "string",
+        "description": "string",
+        "area": "string",
+        "attributes": {}
+    }
 ]
 ```
 
@@ -728,28 +676,80 @@ This may return a value like:
 
 ---
 
-## geofences
+## device
 
-```<traccar.geofences>``` is an environment attribute that retrieves a list of all geofences from the Traccar server.
-It uses the value of the environment variable `traccar` to connect to the server.
+```deviceEntityId.<traccar.device>``` is an attribute that fetches detailed metadata for a specific device from
+the Traccar server.
+The device is identified using the `deviceEntityId` parameter, which is the identifier of the device in Traccar,
+not the device's `uniqueId` in the database.
+This method uses the environment variable `traccar` to retrieve the server connection configuration.
+
+ **Parameters:**
+ - `deviceEntityId` *(Text)*: The identifier of the device in the Traccar system.
 
 **Example:**
 
 ```
-<traccar.geofences>
+"12345".<traccar.device>
 ```
 
 This may return a value like:
 ```json
-[
-    {
-        "id": 0,
-        "name": "string",
-        "description": "string",
-        "area": "string",
-        "attributes": {}
-    }
-]
+{
+    "id": 0,
+    "name": "string",
+    "uniqueId": "string",
+    "status": "string",
+    "disabled": true,
+    "lastUpdate": "2019-08-24T14:15:22Z",
+    "positionId": 0,
+    "groupId": 0,
+    "phone": "string",
+    "model": "string",
+    "contact": "string",
+    "category": "string",
+    "attributes": {}
+}
+```
+
+
+---
+
+## device
+
+```deviceEntityId.<traccar.device(serverName)>``` is an attribute that fetches detailed metadata for a specific device from
+the Traccar server.
+The device is identified using the `deviceEntityId` parameter, which is the identifier of the device in Traccar,
+not the device's `uniqueId` in the database.
+It selects the named operator server from the `traccar` environment variable.
+
+ **Parameters:**
+ - `deviceEntityId` *(Text)*: The identifier of the device in the Traccar system.
+ - `serverName` *(Text)*: The name of the operator-configured Traccar server.
+
+**Example:**
+
+```
+"12345".<traccar.device("prod")>
+```
+
+This may return a value like:
+```json
+{
+    "id": 0,
+    "name": "string",
+    "uniqueId": "string",
+    "status": "string",
+    "disabled": true,
+    "lastUpdate": "2019-08-24T14:15:22Z",
+    "positionId": 0,
+    "groupId": 0,
+    "phone": "string",
+    "model": "string",
+    "contact": "string",
+    "category": "string",
+    "attributes": {}
+}
 ```
 
 
