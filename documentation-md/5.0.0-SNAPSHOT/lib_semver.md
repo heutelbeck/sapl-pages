@@ -211,6 +211,21 @@ deny
 
 ---
 
+## isPreRelease
+
+```isPreRelease(TEXT version)```: Tests if version is pre-release.
+
+Returns true if pre-release identifiers exist, including for major zero.
+
+```sapl
+policy "block_unstable"
+deny
+  semver.isPreRelease(resource.version);
+```
+
+
+---
+
 ## isStable
 
 ```isStable(TEXT version)```: Tests if version is stable release.
@@ -222,21 +237,6 @@ policy "production_ready"
 permit
   semver.isStable(resource.version);
   action.name == "production";
-```
-
-
----
-
-## isPreRelease
-
-```isPreRelease(TEXT version)```: Tests if version is pre-release.
-
-Returns true if pre-release identifiers exist, including for major zero.
-
-```sapl
-policy "block_unstable"
-deny
-  semver.isPreRelease(resource.version);
 ```
 
 
@@ -260,19 +260,6 @@ permit
 
 ---
 
-## isLowerOrEqual
-
-```isLowerOrEqual(TEXT version1, TEXT version2)```: Tests if version1 <= version2.
-
-```sapl
-policy "version_ceiling"
-permit
-  semver.isLowerOrEqual(resource.apiVersion, "3.5.0");
-```
-
-
----
-
 ## isHigher
 
 ```isHigher(TEXT version1, TEXT version2)```: Tests if version1 > version2.
@@ -281,6 +268,19 @@ permit
 policy "early_access_features"
 permit
   semver.isHigher(subject.clientVersion, "3.0.0");
+```
+
+
+---
+
+## isLowerOrEqual
+
+```isLowerOrEqual(TEXT version1, TEXT version2)```: Tests if version1 <= version2.
+
+```sapl
+policy "version_ceiling"
+permit
+  semver.isLowerOrEqual(resource.apiVersion, "3.5.0");
 ```
 
 
