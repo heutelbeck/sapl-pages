@@ -331,18 +331,6 @@ The expression ```time.weekOfYear("2021-11-08T13:00:00Z")``` returns ```45```.
 
 ---
 
-## offsetDateTime
-
-```offsetDateTime(TEXT isoDateTime)```: Parses an ISO 8601 date-time with offset and
-returns the matching ISO 8601 instant at UTC.
-
-**Example:**
-
-The expression ```time.offsetDateTime("2021-11-08T13:12:35+05:00")```
-returns ```"2021-11-08T08:12:35Z"```.
-
----
-
 ## startOfYear
 
 ```startOfYear(TEXT dateTime)```: Returns the start of the year (January 1 at 00:00:00.000) for the given date-time at UTC.
@@ -617,6 +605,18 @@ See [timezone database](https://en.wikipedia.org/wiki/List_of_tz_database_time_z
 
 The expression ```time.dateTimeAtZone("2021-11-08T13:12:35", "Europe/Berlin")```
 returns ```"2021-11-08T12:12:35Z"```.
+
+---
+
+## offsetDateTime
+
+```offsetDateTime(TEXT isoDateTime)```: Parses an ISO 8601 date-time with offset and
+returns the matching ISO 8601 instant at UTC.
+
+**Example:**
+
+The expression ```time.offsetDateTime("2021-11-08T13:12:35+05:00")```
+returns ```"2021-11-08T08:12:35Z"```.
 
 ---
 

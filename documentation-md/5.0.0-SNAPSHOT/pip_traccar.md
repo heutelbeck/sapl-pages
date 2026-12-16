@@ -396,19 +396,17 @@ This may return a value like:
 
 ## geofenceGeometry
 
-```geofenceEntityId.<traccar.geofenceGeometry(serverName)>``` is an attribute that converts geofence metadata into
-GeoJSON format for geometric representation. A circle becomes a polygon, a line stays a line, and any other area keeps its kind of geometry.
-It selects the named operator server from the `traccar` environment variable.
+```geofenceEntityId.<traccar.geofenceGeometry>``` is an attribute that converts geofence metadata into GeoJSON format
+for geometric representation. A circle becomes a polygon, a line stays a line, and any other area keeps its kind of geometry. This method uses the environment variable `traccar` to retrieve the
+server connection configuration.
 
 **Parameters:**
-
 - `geofenceEntityId` *(Text)*: The identifier of the geofence in the Traccar system.
-- `serverName` *(Text)*: The name of the operator-configured Traccar server.
 
 **Example:**
 
 ```
-"12345".<traccar.geofenceGeometry("prod")>
+"12345".<traccar.geofenceGeometry>
 ```
 
 This may return a value like:
@@ -432,17 +430,19 @@ This may return a value like:
 
 ## geofenceGeometry
 
-```geofenceEntityId.<traccar.geofenceGeometry>``` is an attribute that converts geofence metadata into GeoJSON format
-for geometric representation. A circle becomes a polygon, a line stays a line, and any other area keeps its kind of geometry. This method uses the environment variable `traccar` to retrieve the
-server connection configuration.
+```geofenceEntityId.<traccar.geofenceGeometry(serverName)>``` is an attribute that converts geofence metadata into
+GeoJSON format for geometric representation. A circle becomes a polygon, a line stays a line, and any other area keeps its kind of geometry.
+It selects the named operator server from the `traccar` environment variable.
 
 **Parameters:**
+
 - `geofenceEntityId` *(Text)*: The identifier of the geofence in the Traccar system.
+- `serverName` *(Text)*: The name of the operator-configured Traccar server.
 
 **Example:**
 
 ```
-"12345".<traccar.geofenceGeometry>
+"12345".<traccar.geofenceGeometry("prod")>
 ```
 
 This may return a value like:

@@ -211,6 +211,21 @@ deny
 
 ---
 
+## isPreRelease
+
+```isPreRelease(TEXT version)```: Tests if version is pre-release.
+
+Returns true if pre-release identifiers exist, including for major zero.
+
+```sapl
+policy "block_unstable"
+deny
+  semver.isPreRelease(resource.version);
+```
+
+
+---
+
 ## isStable
 
 ```isStable(TEXT version)```: Tests if version is stable release.
@@ -222,21 +237,6 @@ policy "production_ready"
 permit
   semver.isStable(resource.version);
   action.name == "production";
-```
-
-
----
-
-## isPreRelease
-
-```isPreRelease(TEXT version)```: Tests if version is pre-release.
-
-Returns true if pre-release identifiers exist, including for major zero.
-
-```sapl
-policy "block_unstable"
-deny
-  semver.isPreRelease(resource.version);
 ```
 
 
