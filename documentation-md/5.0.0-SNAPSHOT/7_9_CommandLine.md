@@ -1238,9 +1238,14 @@ coverage ratios are below the required percentages.
 ```
 sapl test [-hV] [--[no-]html] [--[no-]sonar]
                  [--branch-coverage-ratio=<branchCoverageRatio>]
-                 [--condition-hit-ratio=<conditionHitRatio>] [--dir=<dir>]
-                 [--output=<output>] [--policy-hit-ratio=<policyHitRatio>]
-                 [--policy-set-hit-ratio=<policySetHitRatio>]
+                 [--condition-coverage-ratio=<conditionCoverageRatio>]
+                 [--dir=<dir>] [--document-hit-ratio=<documentHitRatio>]
+                 [--for-expression-coverage-ratio=<forExpressionCoverageRatio>]
+                 [--output=<output>]
+                 [--overall-coverage-ratio=<overallCoverageRatio>]
+                 [--policy-coverage-ratio=<policyCoverageRatio>]
+                 [--policy-set-coverage-ratio=<policySetCoverageRatio>]
+                 [--schema-coverage-ratio=<schemaCoverageRatio>]
                  [--testdir=<testdir>]
 ```
 
@@ -1253,9 +1258,13 @@ sapl test [-hV] [--[no-]html] [--[no-]sonar]
 | `--output <output>` | Output directory for coverage data and reports | `./sapl-coverage` |
 | `--html` | Generate HTML coverage report | `true` |
 | `--sonar` | Generate SonarQube coverage report | `false` |
-| `--policy-set-hit-ratio <policySetHitRatio>` | Required policy set hit ratio, 0-100 (0 = disabled) | `0` |
-| `--policy-hit-ratio <policyHitRatio>` | Required policy hit ratio, 0-100 (0 = disabled) | `0` |
-| `--condition-hit-ratio <conditionHitRatio>` | Required condition hit ratio, 0-100 (0 = disabled) | `0` |
+| `--document-hit-ratio <documentHitRatio>` | Required document hit ratio, 0-100 (0 = disabled) | `0` |
+| `--overall-coverage-ratio <overallCoverageRatio>` | Required overall coverage ratio, 0-100 (0 = disabled) | `0` |
+| `--schema-coverage-ratio <schemaCoverageRatio>` | Required schema coverage ratio, 0-100 (0 = disabled) | `0` |
+| `--condition-coverage-ratio <conditionCoverageRatio>` | Required condition coverage ratio, 0-100 (0 = disabled) | `0` |
+| `--for-expression-coverage-ratio <forExpressionCoverageRatio>` | Required for-expression coverage ratio, 0-100 (0 = disabled) | `0` |
+| `--policy-coverage-ratio <policyCoverageRatio>` | Required policy coverage ratio, 0-100 (0 = disabled) | `0` |
+| `--policy-set-coverage-ratio <policySetCoverageRatio>` | Required policy set coverage ratio, 0-100 (0 = disabled) | `0` |
 | `--branch-coverage-ratio <branchCoverageRatio>` | Required branch coverage ratio, 0-100 (0 = disabled) | `0` |
 | `-h, --help` | Show this help message and exit. |  |
 | `-V, --version` | Print version information and exit. |  |
@@ -1288,8 +1297,8 @@ sapl test --no-html --sonar
 # Custom output directory
 sapl test --output ./reports/sapl-coverage
 
-# Enforce a coverage threshold
-sapl test --policy-hit-ratio 80
+# Enforce coverage thresholds
+sapl test --document-hit-ratio 80 --overall-coverage-ratio 70
 ```
 
 See Also: [sapl check](#sapl-check), [sapl decide](#sapl-decide)
