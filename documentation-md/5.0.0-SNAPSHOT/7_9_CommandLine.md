@@ -785,12 +785,12 @@ sapl check [-hV] [--json-report] [--text-report] [--trace]
                   [--secrets-key=<secretsKey>] [--remote [--url=<url>]
                   [--host=<rsocketHost>] [--port=<rsocketPort>] [--[no-]
                   rsocket-tls] [--seal-to=<sealTo>]
-                  [--allow-unsealed-subscription-secrets] [--insecure] [--json
-                  | --rsocket | --protobuf | --binary]
-                  [--basic-auth=<basicAuth> | --token=<token>]] [--dir=<dir> |
-                  --bundle=<bundle>] [--public-key=<publicKey> | --no-verify]
-                  [-f=<file> | [-s=<subject> -a=<action> -r=<resource>
-                  [-e=<environment>] [--secrets=<secrets>]]]
+                  [--use-plaintext-subscription-secrets] [--insecure] [--json |
+                  --rsocket | --protobuf | --binary] [--basic-auth=<basicAuth>
+                  | --token=<token>]] [--dir=<dir> | --bundle=<bundle>]
+                  [--public-key=<publicKey> | --no-verify] [-f=<file> |
+                  [-s=<subject> -a=<action> -r=<resource> [-e=<environment>]
+                  [--secrets=<secrets>]]]
 ```
 
 **Options**
@@ -806,7 +806,7 @@ sapl check [-hV] [--json-report] [--text-report] [--trace]
 | `--port <rsocketPort>` | RSocket port (default: 7000). Requires `--rsocket`, `--protobuf` or `--binary` |  |
 | `--rsocket-tls` | Use TLS for the RSocket transport (default: on). `--no-rsocket-tls` turns it off and needs --insecure. Requires `--rsocket`, `--protobuf` or `--binary` |  |
 | `--seal-to <sealTo>` | X25519 public key of the remote PDP (JWK file). Seals the secrets of the subscription before they are sent |  |
-| `--allow-unsealed-subscription-secrets` | Send the secrets of the subscription as given when `--seal-to` is not set. Without both a subscription with secrets is not sent |  |
+| `--use-plaintext-subscription-secrets` | Send subscription secrets unchanged. Cannot be combined with --seal-to. Without either option, the client refuses subscriptions with secrets. |  |
 | `--insecure` | Accept a connection without TLS and skip TLS certificate verification. Development only |  |
 | `--json` | Use HTTP with JSON payloads (the default) |  |
 | `--rsocket` | Use RSocket instead of HTTP, with SAPL binary payloads and a fallback to protobuf for a server that does not speak the binary format |  |
@@ -900,7 +900,7 @@ sapl decide [-hV] [--json-report] [--pretty] [--text-report] [--trace]
                    [--secrets-key=<secretsKey>] [--remote [--url=<url>]
                    [--host=<rsocketHost>] [--port=<rsocketPort>] [--[no-]
                    rsocket-tls] [--seal-to=<sealTo>]
-                   [--allow-unsealed-subscription-secrets] [--insecure] [--json
+                   [--use-plaintext-subscription-secrets] [--insecure] [--json
                    | --rsocket | --protobuf | --binary]
                    [--basic-auth=<basicAuth> | --token=<token>]] [--dir=<dir> |
                    --bundle=<bundle>] [--public-key=<publicKey> | --no-verify]
@@ -921,7 +921,7 @@ sapl decide [-hV] [--json-report] [--pretty] [--text-report] [--trace]
 | `--port <rsocketPort>` | RSocket port (default: 7000). Requires `--rsocket`, `--protobuf` or `--binary` |  |
 | `--rsocket-tls` | Use TLS for the RSocket transport (default: on). `--no-rsocket-tls` turns it off and needs --insecure. Requires `--rsocket`, `--protobuf` or `--binary` |  |
 | `--seal-to <sealTo>` | X25519 public key of the remote PDP (JWK file). Seals the secrets of the subscription before they are sent |  |
-| `--allow-unsealed-subscription-secrets` | Send the secrets of the subscription as given when `--seal-to` is not set. Without both a subscription with secrets is not sent |  |
+| `--use-plaintext-subscription-secrets` | Send subscription secrets unchanged. Cannot be combined with --seal-to. Without either option, the client refuses subscriptions with secrets. |  |
 | `--insecure` | Accept a connection without TLS and skip TLS certificate verification. Development only |  |
 | `--json` | Use HTTP with JSON payloads (the default) |  |
 | `--rsocket` | Use RSocket instead of HTTP, with SAPL binary payloads and a fallback to protobuf for a server that does not speak the binary format |  |
@@ -1008,7 +1008,7 @@ sapl decide-once [-hV] [--json-report] [--pretty] [--text-report]
                         [--url=<url>] [--host=<rsocketHost>]
                         [--port=<rsocketPort>] [--[no-]rsocket-tls]
                         [--seal-to=<sealTo>]
-                        [--allow-unsealed-subscription-secrets] [--insecure]
+                        [--use-plaintext-subscription-secrets] [--insecure]
                         [--json | --rsocket | --protobuf | --binary]
                         [--basic-auth=<basicAuth> | --token=<token>]]
                         [--dir=<dir> | --bundle=<bundle>]
@@ -1030,7 +1030,7 @@ sapl decide-once [-hV] [--json-report] [--pretty] [--text-report]
 | `--port <rsocketPort>` | RSocket port (default: 7000). Requires `--rsocket`, `--protobuf` or `--binary` |  |
 | `--rsocket-tls` | Use TLS for the RSocket transport (default: on). `--no-rsocket-tls` turns it off and needs --insecure. Requires `--rsocket`, `--protobuf` or `--binary` |  |
 | `--seal-to <sealTo>` | X25519 public key of the remote PDP (JWK file). Seals the secrets of the subscription before they are sent |  |
-| `--allow-unsealed-subscription-secrets` | Send the secrets of the subscription as given when `--seal-to` is not set. Without both a subscription with secrets is not sent |  |
+| `--use-plaintext-subscription-secrets` | Send subscription secrets unchanged. Cannot be combined with --seal-to. Without either option, the client refuses subscriptions with secrets. |  |
 | `--insecure` | Accept a connection without TLS and skip TLS certificate verification. Development only |  |
 | `--json` | Use HTTP with JSON payloads (the default) |  |
 | `--rsocket` | Use RSocket instead of HTTP, with SAPL binary payloads and a fallback to protobuf for a server that does not speak the binary format |  |
