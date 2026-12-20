@@ -66,7 +66,7 @@ permit action == "execute";
 graphql.analyzeQuery(TEXT query) -> OBJECT
 ```
 
-Parses a GraphQL query without schema validation. Returns same metrics as `validateQuery()` but `valid` only checks syntax.
+Parses a GraphQL query without schema validation. Returns the same metrics as `validateQuery()`.
 
 **Example:**
 ```sapl
@@ -126,7 +126,7 @@ permit action == "execute";
 policy "mutations-require-admin"
 permit action == "execute";
   var gql = graphql.validateQuery(resource.query, resource["schema"]);
-  gql.operation != "mutation" || subject.role == "admin";
+  gql.valid && (gql.operation != "mutation" || subject.role == "admin");
 ```
 
 ### Batching Attack Prevention
@@ -154,15 +154,25 @@ permit action == "execute";
   !("ssn" in gql.fields);
 ```
 
+## Named fragments
+
+Both `analyzeQuery` and `validateQuery` count a named fragment's selections wherever an operation spreads it,
+including through other fragments. A spread adds no depth of its own. Fields keep their order and repetitions.
+For example, `{ ...F ...F } fragment F on Query { ssn }` gives `fields = ["ssn", "ssn"]` and `depth = 1`.
+The same rule applies to aliases, directives, arguments, pagination, introspection and complexity.
+`ast.fragments` lists the original definitions without expanding their spreads.
+
+If an operation reaches an unknown fragment or a cycle, `valid` is false. Check `valid` before using the metrics.
+
 ## Multiple operations
 
-A document may declare several named operations. The one executed is chosen at request time by the
-`operationName` parameter, which this analysis does not observe. The security metrics (`depth`, `fields`,
-`complexity`, `security.*`) therefore describe the worst case across every operation in the document: the
-maximum depth and pagination limit, the union of all field names, and the logical OR of the introspection
-and circular-fragment flags. The descriptive `operation`, `ast.operationName` and `ast.variables` fields
-reflect the first operation in source order. When a document may carry more than one operation, gate on the
-aggregate security metrics rather than on the descriptive operation fields.
+The server selects an operation by name at request time. These functions do not receive that name.
+If a document mixes queries, mutations or subscriptions, both functions return `valid=false`.
+Check `valid` before using `operation` or the metrics.
+
+When all operations have the same kind, `operation` gives that kind. The metrics include fields from
+every operation, the maximum depth and pagination limit, and any introspection or circular fragments.
+Only `ast.operationName` and `ast.variables` describe the first operation in source order.
 
 ## Error Handling
 
@@ -176,6 +186,9 @@ To bound memory and computation on untrusted input, the following limits apply:
   deeply the query or its operations nest, so depth comparisons in policies saturate at 100.
 - A query passed to `validateQuery` or `analyzeQuery` may be at most 512 KB (524288 bytes). A larger query
   is rejected with an error before GraphQL parsing.
+- Across all operations, expanded fragments may total at most 512 KiB (524288 bytes). Each spread counts
+  the UTF-8 bytes of its compact selection set, including braces. Nested spreads count their bodies again.
+  Exceeding the limit sets `valid` to false.
 - A schema passed to `validateQuery` or `parseSchema` may be at most 512 KB (524288 bytes). A larger schema
   is rejected with an error.
 
@@ -192,7 +205,9 @@ PDP configuration.
 graphql.complexity(OBJECT parsed, OBJECT fieldWeights) -> NUMBER
 ```
 
-Calculates weighted complexity with custom field weights.
+Adds the weight of each field occurrence and twice the query depth. A field without a numeric
+weight counts as 1. Numeric weights and depth must be non-negative integers. The function returns
+an error for a negative or fractional cost or if the exact total is outside the SAPL number range.
 
 **Example:**
 ```sapl
@@ -213,7 +228,7 @@ graphql.validateQuery(TEXT query, TEXT schema) -> OBJECT
 Parses and validates a GraphQL query against a schema.
 
 Returns comprehensive security analysis including validation, field extraction,
-complexity metrics, and potential security concerns.
+complexity metrics, and potential security concerns. The metrics include every use of a named fragment.
 
 **Example:**
 ```sapl
@@ -230,7 +245,7 @@ gql.valid && gql.depth <= 5 && !("ssn" in gql.fields);
 graphql.analyzeQuery(TEXT query) -> OBJECT
 ```
 
-Parses a GraphQL query without schema validation. Only validates syntax.
+Parses a GraphQL query without schema validation. The metrics include every use of a named fragment.
 
 **Example:**
 ```sapl

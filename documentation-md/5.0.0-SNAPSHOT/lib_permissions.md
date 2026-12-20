@@ -543,6 +543,25 @@ permit
 
 ---
 
+## grant
+
+```grant(LONG current, ARRAY toGrant)```: Adds specified permissions to the current permission set.
+
+Combines the permissions to grant using OR, then adds them to the current permissions.
+Semantic wrapper for bitwise OR operations.
+
+**Examples:**
+```sapl
+policy "example"
+permit
+  var READ = permissions.bit(0);
+  var WRITE = permissions.bit(1);
+  var newPerms = permissions.grant(subject.currentPermissions, [READ, WRITE]);
+```
+
+
+---
+
 ## posixMode755
 
 ```posixMode755()```: Returns the common Unix mode 0755 (rwxr-xr-x) as decimal 493.
@@ -628,25 +647,6 @@ policy "example"
 permit
   resource.mode == permissions.posixMode666();
   // Equivalent to: resource.mode == numeral.fromOctal("666");
-```
-
-
----
-
-## grant
-
-```grant(LONG current, ARRAY toGrant)```: Adds specified permissions to the current permission set.
-
-Combines the permissions to grant using OR, then adds them to the current permissions.
-Semantic wrapper for bitwise OR operations.
-
-**Examples:**
-```sapl
-policy "example"
-permit
-  var READ = permissions.bit(0);
-  var WRITE = permissions.bit(1);
-  var newPerms = permissions.grant(subject.currentPermissions, [READ, WRITE]);
 ```
 
 
