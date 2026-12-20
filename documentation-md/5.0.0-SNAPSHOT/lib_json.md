@@ -65,25 +65,6 @@ These limits apply because this input may originate from the authorization subsc
 
 ---
 
-## valToJson
-
-```valToJson(value)```: Converts a SAPL value into a JSON string representation.
-Returns an error if serialization fails.
-
-**Example:**
-```sapl
-policy "log-decision-context"
-permit
-obligation
-  {
-    "type": "audit",
-    "context": json.valToJson(subject)
-  }
-```
-
-
----
-
 ## jsonToVal
 
 ```jsonToVal(TEXT json)```: Converts a well-formed JSON document into a SAPL value
@@ -98,6 +79,25 @@ policy "check-embedded-role"
 permit action.method == "read";
   var userMetadata = json.jsonToVal(subject.metadataJson);
   userMetadata.role == "admin";
+```
+
+
+---
+
+## valToJson
+
+```valToJson(value)```: Converts a SAPL value into a JSON string representation.
+Returns an error if serialization fails.
+
+**Example:**
+```sapl
+policy "log-decision-context"
+permit
+obligation
+  {
+    "type": "audit",
+    "context": json.valToJson(subject)
+  }
 ```
 
 
