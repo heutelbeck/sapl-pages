@@ -983,7 +983,7 @@ The full property list.
 
 | Property | Default | Description |
 |---|---|---|
-| `io.sapl.pdp.embedded.enabled` | `true` | Enable or disable the embedded PDP. |
+| `io.sapl.pdp.embedded.enabled` | `true` | Enable or disable the embedded PDP. An enabled remote PDP turns the embedded PDP off. |
 | `io.sapl.pdp.embedded.pdpConfigType` | `RESOURCES` | Source of policies and configuration. See [PDP Data Sources](#pdp-data-sources) below. |
 | `io.sapl.pdp.embedded.policiesPath` | `/policies` | Directory containing `.sapl` policy files. |
 | `io.sapl.pdp.embedded.configPath` | `/policies` | Directory containing the `pdp.json` configuration file. |
@@ -1077,7 +1077,27 @@ When `pdpConfigType=REMOTE_BUNDLES`, bundles are fetched from a remote HTTP serv
 
 ### Remote PDP
 
-The remote PDP connects to an external PDP server (such as SAPL Node). Use this when policies are managed centrally or when multiple applications share the same policies. Two transports are supported, `http` and `rsocket`. The HTTP transport is the broadest fit. The RSocket transport uses protobuf framing over a long-lived TCP connection and trades per-request flexibility (no token relay) for substantially higher per-call throughput.
+The remote PDP connects to an external PDP server such as SAPL Node. By default the starter uses RSocket over TCP with TLS on port `7000`. Set `host` to the hostname without a URL scheme or port.
+
+```properties
+io.sapl.pdp.remote.enabled=true
+io.sapl.pdp.remote.host=pdp.example.org
+io.sapl.pdp.remote.bearer-token=your-token
+```
+
+RSocket uses the SAPL binary format and falls back to protobuf if the server does not support it. The `format` property pins the client to one format, and `connections` sets the size of its connection pool.
+
+For a local PDP, set `socket-path` instead of `host` and `port`. A Unix domain socket uses plaintext by default and needs no insecure transport opt-in.
+
+```properties
+io.sapl.pdp.remote.enabled=true
+io.sapl.pdp.remote.socket-path=/var/run/sapl-pdp.sock
+io.sapl.pdp.remote.bearer-token=your-token
+```
+
+An explicit `io.sapl.pdp.remote.tls` setting applies to either RSocket endpoint. Set it to `true` for TLS on a Unix domain socket. For plaintext TCP in local development, set both `io.sapl.pdp.remote.tls=false` and `io.sapl.pdp.remote.allow-insecure-transport=true`.
+
+For HTTP or HTTPS, set `io.sapl.pdp.remote.type=http` and supply the full URL as `host`. Use HTTP if the PDP needs the caller's token on each request. Choose one authentication method.
 
 ```properties
 io.sapl.pdp.remote.enabled=true
@@ -1088,30 +1108,14 @@ io.sapl.pdp.remote.host=https://pdp.example.org:8443
 io.sapl.pdp.remote.bearer-token=your-token
 
 # Or OAuth2 client_credentials grant (Spring mints and refreshes the JWT)
-io.sapl.pdp.remote.oauth2.client-registration-id=sapl-pdp
+# io.sapl.pdp.remote.oauth2.client-registration-id=sapl-pdp
 
 # Or token relay (forward the caller's bearer token, HTTP only)
-io.sapl.pdp.remote.token-relay=true
+# io.sapl.pdp.remote.token-relay=true
 
 # Or basic authentication, the weakest option
-io.sapl.pdp.remote.key=myapp
-io.sapl.pdp.remote.secret=secret123
-```
-
-For the RSocket transport, configure the hostname and port directly. TLS is opt-in via the `tls` property. The payloads are in the SAPL binary format, with a fallback to protobuf for a server that does not speak it. The `format` property pins the client to one format, and `connections` sets the size of its connection pool.
-
-```properties
-io.sapl.pdp.remote.enabled=true
-io.sapl.pdp.remote.type=rsocket
-io.sapl.pdp.remote.host=pdp.example.org
-io.sapl.pdp.remote.port=7000
-io.sapl.pdp.remote.bearer-token=your-token
-
-# Enable TLS against a properly trusted certificate
-io.sapl.pdp.remote.tls=true
-
-# Or connect via a Unix domain socket (host and port are ignored when set)
-io.sapl.pdp.remote.socket-path=/var/run/sapl-pdp.sock
+# io.sapl.pdp.remote.key=myapp
+# io.sapl.pdp.remote.secret=secret123
 ```
 
 #### Trusting the server certificate
@@ -1134,27 +1138,25 @@ spring.ssl.bundle.pem.sapl-pdp:
 
 #### Retries and timeouts
 
-When the server cannot be reached, the client waits before it tries again. The wait starts at `first-backoff` and grows with each further failure up to `max-backoff`. A connection that does not open, or a first decision that does not arrive, within `timeout` yields `INDETERMINATE`. Unset values keep the defaults of the transport: HTTP waits 1 s to 60 s, RSocket 500 ms to 60 s, and both time out after 5 s.
+When the server cannot be reached, the client waits before it tries again. The wait starts at `first-backoff` and grows with each further failure up to `max-backoff`. Set both delays together, each between 1 and 2147483647 ms. The first delay can exceed the default maximum as long as it does not exceed the configured maximum. A connection that does not open, or a first decision that does not arrive, within `timeout` yields `INDETERMINATE`. By default HTTP waits 1 s to 60 s, RSocket 500 ms to 60 s, and both time out after 5 s.
 
 #### Authentication methods
 
 | Method | HTTP | RSocket | Properties |
 |---|---|---|---|
-| No auth | yes | yes | omit all credential properties |
 | Bearer token (SAPL API key or static JWT) | yes | yes | `bearer-token` |
 | OAuth2 `client_credentials` (managed JWT lifecycle) | yes | yes | `oauth2.client-registration-id` |
 | Token relay (forward caller's JWT per request) | yes | no (by design) | `token-relay=true` |
 | Basic (weakest, the secret travels with every request) | yes | yes | `key` + `secret` |
+
+The starter requires one of these methods and refuses to start without credentials.
 
 OAuth2 `client_credentials` requires `spring-boot-starter-security-oauth2-client` on the classpath and a Spring Security OAuth2 client registration. The starter resolves the registration through Spring's `ReactiveClientRegistrationRepository`, so consumers configure both blocks in tandem:
 
 ```yaml
 io.sapl.pdp.remote:
   enabled: true
-  type: rsocket
   host: pdp.example.org
-  port: 7000
-  tls: true
   oauth2:
     client-registration-id: sapl-pdp
 
@@ -1175,11 +1177,11 @@ The token is cached and refreshed by Spring's `OAuth2AuthorizedClientManager`. O
 | Property | Default | Description |
 |---|---|---|
 | `io.sapl.pdp.remote.enabled` | `false` | Enable or disable the remote PDP. |
-| `io.sapl.pdp.remote.type` | `http` | Connection type. Either `http` or `rsocket`. |
-| `io.sapl.pdp.remote.host` | empty | HTTP URL when `type=http`. Hostname when `type=rsocket`. |
+| `io.sapl.pdp.remote.type` | `rsocket` | Use `rsocket` for RSocket or `http` for HTTP and HTTPS. |
+| `io.sapl.pdp.remote.host` | empty | Hostname for RSocket. A value containing `://` requires `type=http`. |
 | `io.sapl.pdp.remote.port` | `7000` | TCP port. Used only when `type=rsocket`. |
-| `io.sapl.pdp.remote.socket-path` | empty | Unix domain socket path. When set, `host` and `port` are ignored. Used only when `type=rsocket`. |
-| `io.sapl.pdp.remote.tls` | `false` | Enable TLS for the connection. Used only when `type=rsocket`. The HTTP transport selects TLS via the `https://` scheme on `host`. |
+| `io.sapl.pdp.remote.socket-path` | empty | Unix domain socket path for RSocket instead of a TCP host and port. |
+| `io.sapl.pdp.remote.tls` | `true` over TCP, `false` over a Unix domain socket | An explicit value overrides either RSocket default. HTTP uses TLS when the host URL starts with `https://`. |
 | `io.sapl.pdp.remote.connections` | `1` | Number of RSocket connections to the server, at least 1. Requests go to the connection with the fewest in flight, and a lost connection is reopened in the background while the others serve. Used only when `type=rsocket`. |
 | `io.sapl.pdp.remote.format` | `auto` | Data format of the RSocket payloads. `auto` speaks the SAPL binary format and falls back to protobuf for a server that does not speak it. `binary` speaks the SAPL binary format only, and a server that refuses it yields `INDETERMINATE` decisions. `protobuf` speaks protobuf only. Used only when `type=rsocket`. See [Data Formats](../6_1_HTTPApi/#data-formats). |
 | `io.sapl.pdp.remote.keep-alive` | `20s` | RSocket KEEPALIVE frame interval. Used only when `type=rsocket`. |
@@ -1195,7 +1197,7 @@ The token is cached and refreshed by Spring's `OAuth2AuthorizedClientManager`. O
 | `io.sapl.pdp.remote.first-backoff` | transport default | Wait before the first retry after a failure. Set together with `max-backoff`. |
 | `io.sapl.pdp.remote.max-backoff` | transport default | Longest wait between retries. At least `first-backoff`. |
 | `io.sapl.pdp.remote.timeout` | `5s` | How long the client waits for a connection and the first decision before it decides `INDETERMINATE`. |
-| `io.sapl.pdp.remote.allow-insecure-transport` | `false` | Permit a connection without TLS: plain `http://`, or RSocket without `tls`, `ssl-bundle` or `ignore-certificates`. Without TLS, subscriptions, decisions and credentials can be read and decisions forged on the network, so such a connection fails the start unless this is set. The client logs a warning at the start. A Unix domain socket (`socket-path`) never leaves the host and needs neither TLS nor this property. For development only. |
+| `io.sapl.pdp.remote.allow-insecure-transport` | `false` | Required for `http://` or plaintext RSocket over TCP (`tls=false`). This setting alone does not disable TLS. Without TLS, others on the network can read subscriptions, decisions and credentials and forge decisions. The client logs a warning at startup. Unix domain sockets need no opt-in. For development only. |
 | `io.sapl.pdp.remote.seal-to` | empty | JWK file with the X25519 public key of the PDP. When set, the secrets of each subscription are sealed to this key before they are sent, so only the PDP can read them. Every secret is sealed, also a text that already is an `ENC[...]` token. A file that cannot be read or holds no usable key fails the start with an error that names this property. |
 | `io.sapl.pdp.remote.use-plaintext-subscription-secrets` | `false` | Send all subscription secrets unchanged and log a warning at startup. Enabling this property together with `seal-to` prevents startup. |
 

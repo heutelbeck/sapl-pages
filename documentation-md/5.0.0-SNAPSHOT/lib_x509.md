@@ -107,6 +107,43 @@ permit action == "api.call";
 
 ---
 
+## extractSerialNumber
+
+```extractSerialNumber(TEXT certPem)```: Extracts the certificate serial number.
+
+Returns the serial number as a decimal string. Use this for certificate revocation
+checking or tracking specific certificates in audit logs.
+
+Example: Block revoked certificates
+```sapl
+policy "check revocation list"
+deny
+  var serial = x509.extractSerialNumber(subject.clientCertificate);
+  serial in data.revokedSerials;
+```
+
+
+---
+
+## extractNotBefore
+
+```extractNotBefore(TEXT certPem)```: Extracts the certificate validity start date.
+
+Returns the date in ISO 8601 format. Use this to implement time-based access
+restrictions or maintenance windows.
+The Rust engine refuses a certificate whose notBefore or notAfter is before 1970. See the library documentation.
+
+Example: Enforce staged certificate rollout
+```sapl
+policy "new certificates only after cutover"
+permit
+  var notBefore = x509.extractNotBefore(subject.clientCertificate);
+  !time.before(notBefore, "2025-01-01T00:00:00Z");
+```
+
+
+---
+
 ## extractNotAfter
 
 ```extractNotAfter(TEXT certPem)```: Extracts the certificate validity end date.
@@ -300,43 +337,6 @@ policy "service-to-service auth"
 permit action == "invoke";
   var serviceName = x509.extractCommonName(subject.clientCertificate);
   serviceName in resource.allowedServices;
-```
-
-
----
-
-## extractSerialNumber
-
-```extractSerialNumber(TEXT certPem)```: Extracts the certificate serial number.
-
-Returns the serial number as a decimal string. Use this for certificate revocation
-checking or tracking specific certificates in audit logs.
-
-Example: Block revoked certificates
-```sapl
-policy "check revocation list"
-deny
-  var serial = x509.extractSerialNumber(subject.clientCertificate);
-  serial in data.revokedSerials;
-```
-
-
----
-
-## extractNotBefore
-
-```extractNotBefore(TEXT certPem)```: Extracts the certificate validity start date.
-
-Returns the date in ISO 8601 format. Use this to implement time-based access
-restrictions or maintenance windows.
-The Rust engine refuses a certificate whose notBefore or notAfter is before 1970. See the library documentation.
-
-Example: Enforce staged certificate rollout
-```sapl
-policy "new certificates only after cutover"
-permit
-  var notBefore = x509.extractNotBefore(subject.clientCertificate);
-  !time.before(notBefore, "2025-01-01T00:00:00Z");
 ```
 
 

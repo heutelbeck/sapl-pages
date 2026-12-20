@@ -211,10 +211,11 @@ import io.sapl.pdp.remote.RemotePolicyDecisionPoint;
 import io.sapl.reactive.api.pdp.ReactivePolicyDecisionPoint;
 
 // HTTP
-ReactivePolicyDecisionPoint httpPdp = RemotePolicyDecisionPoint.builder().http()
+var httpPdp = RemotePolicyDecisionPoint.builder().http()
         .baseUrl("https://localhost:8443")
         .basicAuth("clientKey", "clientSecret")
         .build();
+httpPdp.setBackoffMillis(250, 30_000);
 
 // RSocket (high-throughput binary transport)
 ReactivePolicyDecisionPoint rsocketPdp = RemotePolicyDecisionPoint.builder().rsocket()
@@ -225,6 +226,8 @@ ReactivePolicyDecisionPoint rsocketPdp = RemotePolicyDecisionPoint.builder().rso
 ```
 
 Both examples assume the server has TLS enabled. Both builders expose `basicAuth(key, secret)`, `apiKey(key)`, and `oauth2(...)` for authentication. The HTTP builder uses TLS with an `https://` base URL and defaults to `https://localhost:8443`. The RSocket builder enables TLS with `secure()` and defaults to TCP port 7000, matching SAPL Node. Use `port(...)` to select a different port or `socketPath(...)` to connect over a Unix domain socket. The builder also accepts `keepAlive(...)`.
+
+On the HTTP client, `setBackoffMillis(first, max)` sets the initial and maximum retry delays together for new streams. The example sets a first delay of 250 ms and a cap of 30 s before jitter. Both values must be between 1 and 2147483647 ms, and the first must not exceed the maximum. An invalid pair throws `IllegalArgumentException` and leaves both delays unchanged.
 
 Both builders accept `secure(SslContext)` to customize certificate trust. The option `withUnsecureSSL()` disables server certificate verification and leaves the connection vulnerable to impersonation.
 
@@ -283,13 +286,15 @@ By default the embedded PDP is active. To connect to a remote PDP server instead
 | Property             | Type      | Default  | Description                                                              |
 |----------------------|-----------|----------|-------------------------------------------------------------------------|
 | `enabled`            | `boolean` | `false`  | Activates the remote PDP client and disables the embedded PDP.          |
-| `type`               | `String`  | `"http"` | Connection transport, `http` or `rsocket`.                              |
-| `host`               | `String`  |          | Host of the remote PDP. An HTTP base URL, or a hostname for RSocket.    |
+| `type`               | `String`  | `"rsocket"` | Connection transport, `rsocket` or `http`.                           |
+| `host`               | `String`  |          | Hostname for RSocket. An HTTP or HTTPS URL requires `type=http`.        |
 | `port`               | `int`     | `7000`   | RSocket port.                                                           |
 | `socketPath`         | `String`  |          | RSocket Unix domain socket path, as an alternative to host and port.   |
-| `tls`                | `boolean` | `false`  | Enables TLS on the RSocket transport.                                   |
+| `tls`                | `Boolean` | `true` over TCP, `false` over a Unix domain socket | An explicit value overrides either RSocket default. |
 | `connections`        | `int`     | `1`      | Number of RSocket connections to the server, at least 1.                |
 | `format`             | `String`  | `"auto"` | RSocket data format, `auto`, `binary` or `protobuf`.                    |
+| `first-backoff`      | duration  | `1s` over HTTP, `500ms` over RSocket | Initial retry delay. Set together with `max-backoff`. |
+| `max-backoff`        | duration  | `60s`    | Maximum retry delay. Must be at least `first-backoff`.                  |
 | `key`                | `String`  |          | Client key for basic authentication. Requires `secret`.                 |
 | `secret`             | `String`  |          | Client secret for basic authentication. Requires `key`.                 |
 | `bearerToken`        | `String`  |          | A SAPL API key or bearer token sent as `Authorization: Bearer`.         |
@@ -301,7 +306,17 @@ By default the embedded PDP is active. To connect to a remote PDP server instead
 
 Configure exactly one authentication method: `key` and `secret` together, `bearerToken` alone, `tokenRelay`, or `oauth2`.
 
-Example using basic authentication over HTTP:
+By default the starter connects over RSocket with TLS on TCP port `7000`. This example uses a bearer token.
+
+```properties
+io.sapl.pdp.remote.enabled=true
+io.sapl.pdp.remote.host=pdp.example.com
+io.sapl.pdp.remote.bearerToken=sapl_7f3a...
+```
+
+For plaintext RSocket over TCP in local development, set both `io.sapl.pdp.remote.tls=false` and `io.sapl.pdp.remote.allow-insecure-transport=true`. A Unix domain socket needs neither setting.
+
+For HTTP or HTTPS, select `type=http` explicitly. This example uses basic authentication over HTTPS.
 
 ```properties
 io.sapl.pdp.remote.enabled=true
@@ -309,17 +324,6 @@ io.sapl.pdp.remote.type=http
 io.sapl.pdp.remote.host=https://pdp.example.com:8443
 io.sapl.pdp.remote.key=your-client-key
 io.sapl.pdp.remote.secret=your-client-secret
-```
-
-Example using a bearer token over RSocket:
-
-```properties
-io.sapl.pdp.remote.enabled=true
-io.sapl.pdp.remote.type=rsocket
-io.sapl.pdp.remote.host=pdp.example.com
-io.sapl.pdp.remote.port=7000
-io.sapl.pdp.remote.tls=true
-io.sapl.pdp.remote.bearerToken=sapl_7f3a...
 ```
 
 #### Reducing Application Footprint

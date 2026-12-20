@@ -65,25 +65,6 @@ These limits apply because this input may originate from the authorization subsc
 
 ---
 
-## jsonToVal
-
-```jsonToVal(TEXT json)```: Converts a well-formed JSON document into a SAPL value
-representing the content of the JSON document. Returns an error if the JSON is malformed.
-
-Input longer than 1 MB (1048576 characters) is rejected with an error, and nesting
-depth is bounded, so a hostile attribute value cannot exhaust the evaluation thread.
-
-**Example:**
-```sapl
-policy "check-embedded-role"
-permit action.method == "read";
-  var userMetadata = json.jsonToVal(subject.metadataJson);
-  userMetadata.role == "admin";
-```
-
-
----
-
 ## valToJson
 
 ```valToJson(value)```: Converts a SAPL value into a JSON string representation.
@@ -98,6 +79,25 @@ obligation
     "type": "audit",
     "context": json.valToJson(subject)
   }
+```
+
+
+---
+
+## jsonToVal
+
+```jsonToVal(TEXT json)```: Converts a well-formed JSON document into a SAPL value
+representing the content of the JSON document. Returns an error if the JSON is malformed.
+
+Input longer than 1 MB (1048576 characters) is rejected with an error, and nesting
+depth is bounded, so a hostile attribute value cannot exhaust the evaluation thread.
+
+**Example:**
+```sapl
+policy "check-embedded-role"
+permit action.method == "read";
+  var userMetadata = json.jsonToVal(subject.metadataJson);
+  userMetadata.role == "admin";
 ```
 
 

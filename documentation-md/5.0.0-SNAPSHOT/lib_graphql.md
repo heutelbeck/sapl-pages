@@ -6,269 +6,234 @@ nav_order: 110
 ---
 # graphql
 
-GraphQL query parsing and analysis for authorization policies.
+Inspect GraphQL requests and schemas without execution.
 
-# GraphQL Function Library for SAPL
+Use `graphql.isExecutable(query)` to check syntax and
+`graphql.validateQuery(query, schema)` to validate the whole document.
+Both return a Boolean. Pass the query and the service schema as text in
+GraphQL syntax and Schema Definition Language (SDL), respectively.
 
-Parses GraphQL queries and extracts security metrics for authorization policy decisions.
+For a report, use `graphql.analyzeQuery(query, schema)` or omit the schema
+for checks that need only the query. Static inspection includes every
+operation and every reachable fragment spread. To authorize one operation
+with its variables, use `graphql.analyzeOperation`. No function executes
+the request or fetches a schema.
 
-## Basic Usage
-
-```sapl
-var gql = graphql.validateQuery(resource.query, resource["schema"]);
-
-// Access properties directly
-gql.valid;                  // boolean: query validity
-gql.fields;                 // array: all field names
-gql.depth;                  // integer: maximum nesting depth
-gql.operation;              // string: operation type (query/mutation/subscription)
-gql.complexity;             // integer: complexity score
-
-// Security metrics
-gql.security.aliasCount;             // integer: aliased field count
-gql.security.batchingScore;          // integer: batching attack indicator
-gql.security.maxPaginationLimit;     // integer: highest pagination limit
-gql.security.hasCircularFragments;   // boolean: circular fragment detection
-gql.security.isIntrospection;        // boolean: introspection query
-gql.security.directiveCount;         // integer: directive count
-gql.security.directivesPerField;     // number: average directives per field
-
-// AST details
-gql.ast.operationName;      // string: operation name
-gql.ast.types;              // array: types used
-gql.ast.variables;          // object: variable definitions
-gql.ast.arguments;          // object: field arguments
-gql.ast.fragments;          // object: fragment definitions
-gql.ast.directives;         // array: directive details
-```
-
-## Functions
-
-### validateQuery
-
-```
-graphql.validateQuery(TEXT query, TEXT schema) -> OBJECT
-```
-
-Parses and validates a GraphQL query against a schema. Returns object with all security metrics.
-
-**Example:**
-```sapl
-policy "validate-graphql-query"
-permit action == "execute";
-  var gql = graphql.validateQuery(resource.query, resource["schema"]);
-  gql.valid && gql.depth <= 5 && !("ssn" in gql.fields);
-```
-
-### analyzeQuery
-
-```
-graphql.analyzeQuery(TEXT query) -> OBJECT
-```
-
-Parses a GraphQL query without schema validation. Returns the same metrics as `validateQuery()`.
-
-**Example:**
-```sapl
-policy "analyze-query-structure"
-permit action == "execute";
-  var gql = graphql.analyzeQuery(resource.query);
-  gql.depth <= 5 && gql.security.aliasCount <= 10;
-```
-
-### complexity
-
-```
-graphql.complexity(OBJECT parsed, OBJECT fieldWeights) -> NUMBER
-```
-
-Calculates weighted complexity using custom field weights. Unweighted fields default to 1.
-
-**Example:**
-```sapl
-var gql = graphql.validateQuery(resource.query, resource["schema"]);
-var weights = {"posts": 5, "comments": 3, "user": 1};
-graphql.complexity(gql, weights) <= 200;
-```
-
-### parseSchema
-
-```
-graphql.parseSchema(TEXT schema) -> OBJECT
-```
-
-Parses and validates a GraphQL schema definition.
-
-## Common Use Cases
-
-### Field-Level Access Control
+Check `isValid` before using a report. For a cost limit, also require
+`bounded` before comparing `nodes`. For example, this policy limits the
+selected operation to 1000 field occurrences with unit weights.
 
 ```sapl
-policy "restrict-pii-fields"
-deny action == "execute";
-  var gql = graphql.validateQuery(resource.query, resource["schema"]);
-  var piiFields = ["ssn", "creditCard", "taxId"];
-  piiFields any in gql.fields;
+policy "limit selected GraphQL operation"
+permit
+    var report = graphql.analyzeOperation(resource.query, resource.operationName,
+        resource.variables, resource["schema"]);
+    report.isValid;
+    report.bounded;
+    report.nodes <= 1000;
 ```
 
-### Depth and Complexity Limiting
+The report keys `valid`, `operation`, `ast`, `security` and `complexity`
+are gone. Read `operations`, `selections`, `directives` and the top-level
+metrics instead. Use `graphql.complexity(query, schema, weights)` for a
+weighted count across all operations.
 
-```sapl
-policy "enforce-limits"
-permit action == "execute";
-  var gql = graphql.validateQuery(resource.query, resource["schema"]);
-  gql.valid && gql.depth <= 5 && gql.complexity <= 100;
-```
+Custom input scalars accept any literal and compatible variables statically.
+Nullability still applies. Only the service can check scalar coercion.
 
-### Operation Type Control
-
-```sapl
-policy "mutations-require-admin"
-permit action == "execute";
-  var gql = graphql.validateQuery(resource.query, resource["schema"]);
-  gql.valid && (gql.operation != "mutation" || subject.role == "admin");
-```
-
-### Batching Attack Prevention
-
-```sapl
-policy "prevent-batching"
-deny action == "execute";
-  var gql = graphql.validateQuery(resource.query, resource["schema"]);
-  gql.security.aliasCount > 10 || gql.security.batchingScore > 50;
-```
-
-### Comprehensive Security
-
-```sapl
-policy "comprehensive-security"
-permit action == "execute";
-  var gql = graphql.validateQuery(resource.query, resource["schema"]);
-  gql.valid &&
-  gql.depth <= 5 &&
-  gql.fieldCount <= 50 &&
-  gql.security.aliasCount <= 10 &&
-  gql.security.maxPaginationLimit <= 100 &&
-  !gql.security.hasCircularFragments &&
-  !gql.security.isIntrospection &&
-  !("ssn" in gql.fields);
-```
-
-## Named fragments
-
-Both `analyzeQuery` and `validateQuery` count a named fragment's selections wherever an operation spreads it,
-including through other fragments. A spread adds no depth of its own. Fields keep their order and repetitions.
-For example, `{ ...F ...F } fragment F on Query { ssn }` gives `fields = ["ssn", "ssn"]` and `depth = 1`.
-The same rule applies to aliases, directives, arguments, pagination, introspection and complexity.
-`ast.fragments` lists the original definitions without expanding their spreads.
-
-If an operation reaches an unknown fragment or a cycle, `valid` is false. Check `valid` before using the metrics.
-
-## Multiple operations
-
-The server selects an operation by name at request time. These functions do not receive that name.
-If a document mixes queries, mutations or subscriptions, both functions return `valid=false`.
-Check `valid` before using `operation` or the metrics.
-
-When all operations have the same kind, `operation` gives that kind. The metrics include fields from
-every operation, the maximum depth and pagination limit, and any introspection or circular fragments.
-Only `ast.operationName` and `ast.variables` describe the first operation in source order.
-
-## Error Handling
-
-Invalid queries set `valid` to false with errors in `errors` array. Check `valid` before using other metrics.
-
-## Limits
-
-To bound memory and computation on untrusted input, the following limits apply:
-
-- Reported query depth is capped at 100. The `depth` metric never exceeds this value regardless of how
-  deeply the query or its operations nest, so depth comparisons in policies saturate at 100.
-- A query passed to `validateQuery` or `analyzeQuery` may be at most 512 KB (524288 bytes). A larger query
-  is rejected with an error before GraphQL parsing.
-- Across all operations, expanded fragments may total at most 512 KiB (524288 bytes). Each spread counts
-  the UTF-8 bytes of its compact selection set, including braces. Nested spreads count their bodies again.
-  Exceeding the limit sets `valid` to false.
-- A schema passed to `validateQuery` or `parseSchema` may be at most 512 KB (524288 bytes). A larger schema
-  is rejected with an error.
-
-These limits apply because this input may originate from the authorization subscription or from policy
-information points, which are not vetted to the same degree as the policies and variables shipped with the
-PDP configuration.
+Each document allows 524288 UTF-8 bytes, 16384 tokens, 256 bytes per name and
+100 per number. Numeric conversion allows exponents from -900 to 900.
+Selection sets and input values allow 32 levels, list types 16.
+Expansion allows 4096 selections and 32 levels across all operations. Input
+checks allow 64 levels. Reports allow 1048576 units, counting 16 per value
+plus UTF-8 bytes of keys, strings and normalized plain numbers.
+A call shares 200000 work units across parsing, expansion, schema and request
+checks, field comparisons and cost. Unsupported constructs and exhausted
+limits give false for predicates and `isValid: false` for reports. Only a
+wrong argument type gives a SAPL error for a report. A policy should test
+`isValid` first. The `errors` array lists distinct message texts in discovery
+order. A failed check can prevent dependent checks from running.
+SDL may declare built-in directives explicitly. Repeated locations in a
+definition count once. Directive names must be unique. Built-in scalar and
+introspection type names are reserved.
 
 
 ---
 
-## complexity
+## isExecutable
 
-```
-graphql.complexity(OBJECT parsed, OBJECT fieldWeights) -> NUMBER
-```
+`graphql.isExecutable(query)`
 
-Adds the weight of each field occurrence and twice the query depth. A field without a numeric
-weight counts as 1. Numeric weights and depth must be non-negative integers. The function returns
-an error for a negative or fractional cost or if the exact total is outside the SAPL number range.
-
-**Example:**
-```sapl
-var gql = graphql.validateQuery(resource.query, resource["schema"]);
-var weights = {"posts": 5, "comments": 3};
-graphql.complexity(gql, weights) <= 200;
-```
-
-
----
-
-## validateQuery
-
-```
-graphql.validateQuery(TEXT query, TEXT schema) -> OBJECT
-```
-
-Parses and validates a GraphQL query against a schema.
-
-Returns comprehensive security analysis including validation, field extraction,
-complexity metrics, and potential security concerns. The metrics include every use of a named fragment.
-
-**Example:**
-```sapl
-var gql = graphql.validateQuery(resource.query, resource["schema"]);
-gql.valid && gql.depth <= 5 && !("ssn" in gql.fields);
-```
+Checks executable syntax only. Unsupported syntax and exhausted budgets return false.
 
 
 ---
 
 ## analyzeQuery
 
-```
-graphql.analyzeQuery(TEXT query) -> OBJECT
-```
+`graphql.analyzeQuery(query, schema)`
 
-Parses a GraphQL query without schema validation. The metrics include every use of a named fragment.
+Returns an object with Boolean `isValid` and an `errors` array of message
+texts, empty when valid. Test `isValid` first. It requires valid SDL and
+successful static validation of every operation, as in `validateQuery`.
+An unreadable or invalid schema leaves the query metrics available.
 
-**Example:**
-```sapl
-var gql = graphql.analyzeQuery(resource.query);
-gql.depth <= 5 && gql.security.aliasCount <= 10;
-```
+A parsed query retains all metrics even when validation fails. A query syntax
+error or an exhausted limit leaves only `isValid: false` and `errors`.
+
+`operations` lists all operations in source order. `fields`, `paths` and
+`selections` describe every reachable field occurrence. `rootFields` lists
+the top level occurrences. `directives` records each application. Each spread
+visits every matching definition in order. Missing targets and a name already
+on the current path add no fields. An ambiguous `variables` or `arguments`
+map is absent from its entry when duplicate keys would overwrite a value.
+
+`fieldCount`, `rootFieldCount`, `aliasCount` and `depth` count fields, roots,
+aliases and the longest field path. `introspection` tests actual field names.
+`maxPaginationLimit` is the largest explicit nonnegative pagination integer,
+zero if none occurs and null if any pagination value is unresolved.
+
+For example, `graphql.analyzeQuery("{x}", "type Query{x:Int}")` has
+`isValid: true`, `errors: []`, `fields: ["x"]` and `fieldCount: 1`.
+Replacing the query with `"{missing}"` gives `isValid: false` and a field
+error. The result still has `fields: ["missing"]` and `fieldCount: 1`.
+
+
+---
+
+## analyzeQuery
+
+`graphql.analyzeQuery(query)`
+
+Returns an object with Boolean `isValid` and an `errors` array of message
+texts, empty when valid. Test `isValid` first. Without SDL it covers syntax,
+operation names and anonymity, unique keys, fragment use and cycles, variable
+definitions and uses, and subscription root restrictions. At least one
+operation is required. Field existence and type checks require SDL.
+
+A parsed query retains all metrics even when validation fails. A query syntax
+error or an exhausted limit leaves only `isValid: false` and `errors`.
+
+`operations` lists all operations in source order. `fields`, `paths` and
+`selections` describe every reachable field occurrence. `rootFields` lists
+the top level occurrences. `directives` records each application. Each spread
+visits every matching definition in order. Missing targets and a name already
+on the current path add no fields. An ambiguous `variables` or `arguments`
+map is absent from its entry when duplicate keys would overwrite a value.
+
+`fieldCount`, `rootFieldCount`, `aliasCount` and `depth` count fields, roots,
+aliases and the longest field path. `introspection` tests actual field names.
+`maxPaginationLimit` is the largest explicit nonnegative pagination integer,
+zero if none occurs and null if any pagination value is unresolved.
+
+For example, `graphql.analyzeQuery("{x}")` has `isValid: true`, `errors: []`
+and `fieldCount: 1`. For `"{x} fragment F on Query{y}"` the fragment is unused.
+The result has `isValid: false`, a fragment error and the same one field `x`.
+
+
+---
+
+## analyzeOperation
+
+`graphql.analyzeOperation(query, operationName, variables, schema)`
+
+Returns an object with Boolean `isValid` and an `errors` array of message
+texts, empty when valid. Test `isValid` first. The whole document and SDL
+must validate. Supply a name, or null or undefined for a single operation.
+Supply variables as an object keyed by name without the dollar sign.
+Extra keys count against the limits and are ignored during coercion.
+Defaults apply only to missing values. Custom scalar values pass through
+for the service to check. Any failure leaves only `isValid: false` and
+`errors`. There are no partial metrics or cost fields.
+
+The `analyzeQuery` metrics cover just the chosen operation. Its variable
+declarations remain visible. Field and directive arguments substitute
+coerced variables. Skip and include conditions filter selections before
+collection. Equal response keys merge within a concrete type scope.
+For abstract results all possible branches count, with distinct sets of
+possible objects counted separately. No fields are executed.
+
+`nodes` and `bounded` use the rules of `complexity` with unit weights.
+Pagination variables use their coerced values. An unknown size gives
+`bounded: false` and `nodes: null`.
+
+For example, with `type Query{x:Int}`, selecting `Q` in `query Q{x x}`
+with `{}` gives `isValid: true`, `errors: []`, `fields: ["x"]` and
+`nodes: 1`. Selecting `Z` gives `isValid: false` and an operation error.
+
+
+---
+
+## validateQuery
+
+`graphql.validateQuery(query, schema)`
+
+Checks all operations against SDL. Invalid or unsupported input and exhausted budgets return false.
+Custom scalar literals and variables of the declared type pass statically. The service checks coercion.
 
 
 ---
 
 ## parseSchema
 
-```
-graphql.parseSchema(TEXT schema) -> OBJECT
-```
+`graphql.parseSchema(schema)`
 
-Parses and validates a GraphQL schema definition.
+Returns an object with Boolean `isValid` and an `errors` array of message
+texts, empty when valid. Test `isValid` first. It means the SDL parses and
+passes static type system checks with all extensions applied. Unreadable SDL
+or an exhausted limit leaves only `isValid: false` and `errors`.
 
-**Example:**
-```sapl
-var schemaResult = graphql.parseSchema(resource["schema"]);
-schemaResult.valid;
-```
+Readable SDL retains each unambiguous declaration map even if validation fails.
+`roots` maps operation kinds to declared or conventional type names. It is
+absent for multiple schema definitions or duplicate root mappings.
+`types` describes fields, inputs, enum values and members. It is absent for
+conflicting declaration keys or an extension without a matching type.
+`directives` lists explicit directive definitions and is absent for conflicting
+directive or argument definitions. `applications` lists directives by schema
+coordinate. It is absent if a type or directive map is ambiguous, an extension
+cannot be attached or an application contains duplicate argument keys.
+
+For example, `type Query{x:Int}` is valid. In `type Query{x:Missing}` the
+unknown type makes `isValid` false. The declared type of `Query.x` is still
+available as `types.Query.fields.x.type` with the value `"Missing"`.
+
+
+---
+
+## complexity
+
+`graphql.complexity(query, schema, weights)`
+
+Returns an object with Boolean `isValid` and an `errors` array of message
+texts, empty when valid. Test `isValid` first. It requires a valid query,
+schema and weights within the budgets. On failure both `nodes` and `bounded`
+are absent. A size, product or running total above 1000000000000 fails even
+when another branch is unbounded.
+
+When valid, test `bounded` before using `nodes`, the weighted upper bound on
+response field occurrences across all operations. The schema identifies list
+fields. The bound assumes resolvers enforce the supplied sizes. It does not
+bound response bytes, scalar list items or runtime.
+
+Each selection contributes its field weight times the product of the sizes
+of all enclosing list fields. A list multiplies its children only. Count aliases,
+repeated fragments and conditional selections separately. Use actual field
+names as keys in `weights`. Missing weights default to 1. Supply at most 4096
+weights, each an integer from 0 through 2147483647.
+
+For every list, use the largest explicit integer among `first`, `last`, `limit`
+and `take` on that field, ignoring ASCII case. Zero is allowed. A size is unknown
+if no such argument occurs or any matching argument is a variable, has a minus
+sign or is not an integer literal. A list of lists has no bound for its inner
+lists. Defaults, `skip` and `offset` never supply a size. An unknown size gives
+`{"isValid":true,"errors":[],"bounded":false,"nodes":null}`.
+
+For example, let `users` and `posts` return lists. With `{"title":2}` as weights,
+`{users(first:2){id posts(limit:3){title}}}` counts 1 for users, 2 for id,
+2 for posts and 2 times 3 times 2 for title. The result is
+`{"isValid":true,"errors":[],"nodes":17,"bounded":true}`. With empty weights
+it is 11 nodes. If `first` expects an Int, `{users(first:1.5){id}}` gives
+`isValid: false` and an input error, with neither cost field present.
 
 
 ---

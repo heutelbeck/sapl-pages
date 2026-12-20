@@ -227,6 +227,25 @@ permit
 
 ## isCompliant
 
+```isCompliant(value, schema)```: Tests whether the `value` is compliant with the
+`schema`, a schema of the
+[SAPL profile of JSON Schema 2020-12](https://sapl.io/schemas/5.0.0/sapl-schema-profile.schema.json). Returns `true` or
+`false`. An undefined value is not compliant. A schema outside the profile, and a
+value that cannot be checked, are errors.
+
+**Example:**
+```sapl
+policy "example"
+permit
+  jsonschema.isCompliant(true, { "type": "boolean" }) == true;
+  jsonschema.isCompliant(123, { "type": "boolean" }) == false;
+```
+
+
+---
+
+## isCompliant
+
 ```isCompliant(value, schema, OBJECT schemas)```: Tests whether the `value` is
 compliant with the `schema`. A reference `sapl:variable:name` in the schema names
 the schema stored under `name` in `schemas`. Returns `true` or `false`.
@@ -240,25 +259,6 @@ permit
       { "owner": "0b3e7a52-3f2c-4c1e-9a4f-6f0d1b2c3d4e" },
       { "type": "object", "properties": { "owner": { "$ref": "sapl:variable:id" } } },
       schemas) == true;
-```
-
-
----
-
-## isCompliant
-
-```isCompliant(value, schema)```: Tests whether the `value` is compliant with the
-`schema`, a schema of the
-[SAPL profile of JSON Schema 2020-12](https://sapl.io/schemas/5.0.0/sapl-schema-profile.schema.json). Returns `true` or
-`false`. An undefined value is not compliant. A schema outside the profile, and a
-value that cannot be checked, are errors.
-
-**Example:**
-```sapl
-policy "example"
-permit
-  jsonschema.isCompliant(true, { "type": "boolean" }) == true;
-  jsonschema.isCompliant(123, { "type": "boolean" }) == false;
 ```
 
 
