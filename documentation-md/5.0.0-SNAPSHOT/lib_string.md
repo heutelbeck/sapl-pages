@@ -579,23 +579,6 @@ permit
 
 ---
 
-## trimEnd
-
-```trimEnd(TEXT str)```: Removes trailing whitespace only.
-
-Useful when leading whitespace is significant but trailing whitespace should be ignored.
-
-**Examples:**
-```sapl
-policy "trim_trailing"
-permit
-  var cleanInput = string.trimEnd(resource.input);
-  string.endsWith(cleanInput, "valid-suffix");
-```
-
-
----
-
 ## trimStart
 
 ```trimStart(TEXT str)```: Removes leading whitespace only.
@@ -608,6 +591,23 @@ policy "trim_leading"
 permit
   var cleanInput = string.trimStart(resource.input);
   string.startsWith(cleanInput, "valid-prefix");
+```
+
+
+---
+
+## trimEnd
+
+```trimEnd(TEXT str)```: Removes trailing whitespace only.
+
+Useful when leading whitespace is significant but trailing whitespace should be ignored.
+
+**Examples:**
+```sapl
+policy "trim_trailing"
+permit
+  var cleanInput = string.trimEnd(resource.input);
+  string.endsWith(cleanInput, "valid-suffix");
 ```
 
 
