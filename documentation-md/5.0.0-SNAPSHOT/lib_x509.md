@@ -107,46 +107,6 @@ permit action == "api.call";
 
 ---
 
-## extractNotBefore
-
-```extractNotBefore(TEXT certPem)```: Extracts the certificate validity start date.
-
-Returns the date in ISO 8601 format. Use this to implement time-based access
-restrictions or maintenance windows.
-The Rust engine refuses a certificate whose notBefore or notAfter is before 1970. See the library documentation.
-
-Example: Enforce staged certificate rollout
-```sapl
-policy "new certificates only after cutover"
-permit
-  var notBefore = x509.extractNotBefore(subject.clientCertificate);
-  !time.before(notBefore, "2025-01-01T00:00:00Z");
-```
-
-
----
-
-## extractNotAfter
-
-```extractNotAfter(TEXT certPem)```: Extracts the certificate validity end date.
-
-Returns the date in ISO 8601 format. Use this to implement proactive certificate
-renewal warnings or temporary access grants.
-The Rust engine refuses a certificate whose notBefore or notAfter is before 1970. See the library documentation.
-
-Example: Warn about expiring certificates
-```sapl
-policy "certificate expiring soon"
-permit
-  var notAfter = x509.extractNotAfter(subject.clientCertificate);
-  time.before(notAfter, time.plusDays(<time.now>, 30));
-advice
-  "certificate-renewal-warning"
-```
-
-
----
-
 ## extractFingerprint
 
 ```extractFingerprint(TEXT certPem, TEXT algorithm)```: Computes the certificate fingerprint.
@@ -205,26 +165,6 @@ policy "allow san-based routing"
 permit action == "route";
   var sans = x509.extractSubjectAltNames(subject.clientCertificate);
   resource.hostname in sans[*].value;
-```
-
-
----
-
-## hasDnsName
-
-```hasDnsName(TEXT certPem, TEXT dnsName)```: Checks if certificate contains a specific DNS name.
-
-Checks the dNSName Subject Alternative Names for the specified DNS name. The subject
-Common Name is deliberately not consulted, since RFC 9525 deprecates CN-based hostname
-matching. This is simpler than extracting SANs and checking manually, and handles
-wildcard certificates correctly. A wildcard stands for exactly one label at the left
-end. A name with a final dot matches nothing.
-
-Example: Verify certificate is valid for accessed domain
-```sapl
-policy "validate domain match"
-permit action == "connect";
-  x509.hasDnsName(resource.serverCertificate, resource.domain);
 ```
 
 
@@ -337,6 +277,66 @@ policy "check revocation list"
 deny
   var serial = x509.extractSerialNumber(subject.clientCertificate);
   serial in data.revokedSerials;
+```
+
+
+---
+
+## extractNotBefore
+
+```extractNotBefore(TEXT certPem)```: Extracts the certificate validity start date.
+
+Returns the date in ISO 8601 format. Use this to implement time-based access
+restrictions or maintenance windows.
+The Rust engine refuses a certificate whose notBefore or notAfter is before 1970. See the library documentation.
+
+Example: Enforce staged certificate rollout
+```sapl
+policy "new certificates only after cutover"
+permit
+  var notBefore = x509.extractNotBefore(subject.clientCertificate);
+  !time.before(notBefore, "2025-01-01T00:00:00Z");
+```
+
+
+---
+
+## extractNotAfter
+
+```extractNotAfter(TEXT certPem)```: Extracts the certificate validity end date.
+
+Returns the date in ISO 8601 format. Use this to implement proactive certificate
+renewal warnings or temporary access grants.
+The Rust engine refuses a certificate whose notBefore or notAfter is before 1970. See the library documentation.
+
+Example: Warn about expiring certificates
+```sapl
+policy "certificate expiring soon"
+permit
+  var notAfter = x509.extractNotAfter(subject.clientCertificate);
+  time.before(notAfter, time.plusDays(<time.now>, 30));
+advice
+  "certificate-renewal-warning"
+```
+
+
+---
+
+## hasDnsName
+
+```hasDnsName(TEXT certPem, TEXT dnsName)```: Checks if certificate contains a specific DNS name.
+
+Checks the dNSName Subject Alternative Names for the specified DNS name. The subject
+Common Name is deliberately not consulted, since RFC 9525 deprecates CN-based hostname
+matching. This is simpler than extracting SANs and checking manually, and handles
+wildcard certificates correctly. A wildcard stands for exactly one label at the left
+end. A name with a final dot matches nothing.
+
+Example: Verify certificate is valid for accessed domain
+```sapl
+policy "validate domain match"
+permit action == "connect";
+  x509.hasDnsName(resource.serverCertificate, resource.domain);
 ```
 
 
