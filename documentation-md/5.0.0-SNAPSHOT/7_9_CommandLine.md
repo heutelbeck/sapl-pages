@@ -1171,7 +1171,7 @@ See Also: [sapl generate apikey](#sapl-generate-apikey), [sapl server](#sapl-ser
 
 Generate a Bearer token API key with Argon2id-encoded hash.
 
-Creates an API key with the format sapl_<random> and encodes
+Creates an API key with the format sapl_<id>_<secret> and encodes
 it with Argon2id. Prints the key along with an `application.yml`
 configuration snippet and a curl usage example.
 
@@ -1371,11 +1371,11 @@ sapl benchmark [-hV] [--latency] [--machine-readable] [--rbac]
 | `--measurement-iterations <measurementIterations>` | Number of measurement iterations | `5` |
 | `--measurement-time <measurementTimeSeconds>` | Duration of each measurement iteration in seconds | `45` |
 | `-t, --threads <threads>` | Number of concurrent benchmark threads | `1` |
-| `-b, --benchmark <benchmark>` | Benchmark method to run (decideOnceBlocking, decideStreamFirst, noOp) | `decideOnceBlocking` |
 | `--latency` | Run a separate latency measurement pass after throughput | `true` |
 | `-o, --output <output>` | Output directory for benchmark results (JSON, Markdown, CSV) |  |
 | `--machine-readable` | Output single-line parseable results for script integration | `false` |
 | `--output-prefix <outputPrefix>` | Filename prefix for output files (e.g., scenario_indexing) |  |
+| `-b, --benchmark <benchmark>` | Benchmark method to run (decideOnceBlocking, decideStreamFirst) | `decideOnceBlocking` |
 | `-h, --help` | Show this help message and exit. |  |
 | `-V, --version` | Print version information and exit. |  |
 
@@ -1396,8 +1396,8 @@ sapl benchmark --rbac -o ./results
 # Quick benchmark with local policies
 sapl benchmark --dir ./policies -s '"alice"' -a '"read"' -r '"doc"'
 
-# Multi-threaded benchmark with config file
-sapl benchmark --rbac -c configs/standard.json -o ./results
+# Multi-threaded benchmark
+sapl benchmark --rbac --threads 4 -o ./results
 ```
 
 See Also: [sapl loadtest](#sapl-loadtest), [sapl check](#sapl-check), [sapl decide once](#sapl-decide-once)
@@ -1433,11 +1433,11 @@ sapl loadtest [-hV] [--insecure] [--machine-readable]
                      [--label=<label>] [--measurement-seconds=<measureSeconds>]
                      [-o=<output>] [--port=<port>] [--rate=<rate>]
                      [--socket-path=<socketPath>] [--url=<url>]
-                     [--vt-per-connection=<vtPerConnection>]
-                     [--warmup-seconds=<warmupSeconds>] [--json | --rsocket |
-                     --protobuf | --binary] [-f=<file> | [-s=<subject>
-                     -a=<action> -r=<resource> [-e=<environment>]
-                     [--secrets=<secrets>]]]
+                     [--vt-per-connection=<vtPerConnection>] [--json |
+                     --rsocket | --protobuf | --binary]
+                     [--warmup-seconds=<seconds> | --warmup-until-converged]
+                     [-f=<file> | [-s=<subject> -a=<action> -r=<resource>
+                     [-e=<environment>] [--secrets=<secrets>]]]
 ```
 
 **Options**
@@ -1448,6 +1448,8 @@ sapl loadtest [-hV] [--insecure] [--machine-readable]
 | `--rsocket` | Use RSocket instead of HTTP, with SAPL binary payloads and a fallback to protobuf for a server that does not speak the binary format |  |
 | `--protobuf` | Use RSocket with protobuf payloads only |  |
 | `--binary` | Use RSocket with SAPL binary payloads only, without the fallback to protobuf |  |
+| `--warmup-seconds <seconds>` | Warmup duration in seconds (default: 5, zero skips warmup). |  |
+| `--warmup-until-converged` | Warm up until throughput stabilizes, for at most 15 intervals of 3 seconds. |  |
 
 *Subscription Input:*
 
@@ -1468,7 +1470,6 @@ sapl loadtest [-hV] [--insecure] [--machine-readable]
 | `--connections <connections>` | Number of TCP connections for RSocket (default: 8) | `8` |
 | `--vt-per-connection <vtPerConnection>` | Virtual threads per RSocket connection (default: 512) | `512` |
 | `--rate <rate>` | Target request rate in req/s (0 = saturation, default: 0) | `0` |
-| `--warmup-seconds <warmupSeconds>` | Warmup duration in seconds (default: 5) | `5` |
 | `--measurement-seconds <measureSeconds>` | Measurement duration in seconds (default: 10) | `10` |
 | `-o, --output <output>` | Output directory for results (Markdown, CSV) |  |
 | `--label <label>` | Label for the report (e.g., 'Server pinned to CPUs 0-7') |  |

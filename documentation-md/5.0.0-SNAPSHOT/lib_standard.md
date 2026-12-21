@@ -57,21 +57,6 @@ permit
 
 ---
 
-## toString
-
-```toString(value)```: Converts any ```value``` to a string representation.
-
-
-**Example:**
-```sapl
-policy "example"
-permit
-  standard.toString([1,2,3]) == "[1, 2, 3]";
-```
-
-
----
-
 ## onErrorMap
 
 ```onErrorMap(guardedExpression, fallback)```: If evaluation of ```guardedExpression``` results in an error,
@@ -85,6 +70,21 @@ policy "example"
 permit
   standard.onErrorMap(1/0,999) == 999;
   standard.onErrorMap(1,1/0) == 1;
+```
+
+
+---
+
+## toString
+
+```toString(value)```: Converts any ```value``` to a string representation.
+
+
+**Example:**
+```sapl
+policy "example"
+permit
+  standard.toString([1,2,3]) == "[1, 2, 3]";
 ```
 
 
