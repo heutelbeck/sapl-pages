@@ -47,7 +47,7 @@ obligation
       "userId": subject.id,
       "resourceId": resource.id,
       "action": action.method,
-      "timestamp": |<time.now>
+      "timestamp": environment.currentDateTime
     })
   }
 ```
